@@ -1,96 +1,530 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>タブレット共有テスト</title>
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>まなびアプリ</title>
 <style>
+:root{color-scheme:light;--bg:#8fd6f7;--on:#10243a;--ink:#10243a;--card:#fff;--soft:#e4f4fd;--acc:#ff7a33;--ok:#0b6b4f;--ng:#b3261e;--r:22px}
+body[data-t=pre]{--bg:#ffd95a;--soft:#fff3c4;--acc:#ff7a5c;--r:30px}
+body[data-t=up]{--bg:#17595f;--on:#fff;--soft:#dff1ee;--acc:#ffb02e;--r:16px}
+body[data-t=pa]{--bg:#eef1f4;--soft:#e6ebf0;--acc:#1c6ea4;--r:14px}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:#6fcbf5;color:#10243a;font:17px/1.6 "Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif}
-main{max-width:820px;margin:auto;padding:24px 18px 40px}h1{font-size:32px;line-height:1.2;margin:0 0 8px}h2{font-size:22px;margin:0 0 6px}p{margin:0 0 12px}
-section{background:#fff;border-radius:22px;padding:20px;margin-top:18px}
-button{font:inherit;font-weight:bold;color:#10243a;background:#ff7a33;border:0;border-radius:14px;min-height:56px;padding:10px 20px}
-button:disabled{opacity:.45}button:focus-visible,input:focus-visible{outline:4px solid #10243a;outline-offset:3px}.sub{background:#dff3fd}
-input{font:inherit;width:100%;min-height:52px;padding:8px 12px;border:3px solid #10243a;border-radius:12px;margin-bottom:12px}
-.row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}.row.two{grid-template-columns:repeat(2,1fr)}.row button{background:#dff3fd;min-height:84px;font-size:22px}.row button[aria-pressed=true]{background:#ff7a33}
-#who{font-size:44px;font-weight:bold;line-height:1.2;margin:0}
-.res{display:grid;grid-template-columns:5em 1fr;gap:6px 10px}.ok{color:#0b6b4f;font-weight:bold}#link{overflow-wrap:anywhere;background:#dff3fd;border-radius:12px;padding:12px;user-select:all}
-.small{font-size:15px;margin:12px 0 0}
-</style></head><body><main>
-<h1>タブレット共有テスト</h1><p id="conn" role="status"></p>
-
-<section id="setup" hidden><h2>保護者の設定</h2>
-<p>Apps Scriptのデプロイで出た、末尾が /exec のURLを貼り付けてください。</p>
-<input id="url" type="url" inputmode="url" autocomplete="off" aria-label="Apps ScriptのURL" placeholder="https://script.google.com/macros/s/…/exec">
-<button id="make">タブレット用のリンクを作る</button>
-<div id="made" hidden><p style="margin-top:16px">このリンクを、子どもたちのChromeで開いてください。家族以外には教えないでください。</p><p id="link"></p><button id="copy" class="sub">リンクをコピー</button></div></section>
-
-<section id="pick" hidden><h2>この画面を使うのはだれ？</h2><p>最初に1回だけ選びます。次からは自動で表示されます。</p>
-<div class="row" id="kids"></div><h2>どちらのタブレット？</h2><div class="row two" id="tabs"></div><button id="decide" disabled>これで決める</button></section>
-
-<div id="play" hidden>
-<section><p id="who"></p><p id="where"></p><button id="change" class="sub">選び直す</button></section>
-<section><h2>もう1台に合図を送る</h2><p>もう1台でも同じ子の画面を開き、両方で押してください。届くまで数秒かかります。</p><button id="send">合図を送る</button></section>
-<section><h2>60分が二重に付かないか試す</h2><p>2台で同時に押し、そのあともう一度押してください。</p><p id="grant" style="font-weight:bold"></p>
-<button id="claim">60分を受け取る</button> <button id="reset" class="sub">今日の記録を消す</button><p id="msg" role="status" class="small"></p></section>
-<section><h2>この画面の結果</h2><div class="res"><span id="r1"></span><span>ログインなしで記録につながる</span><span id="r2"></span><span>開き直しても、だれの画面か覚えている</span><span id="r3"></span><span>もう1台の合図が届く</span><span id="r4"></span><span>二重付与を防ぐ</span></div>
-<p class="small">動作確認用です。Robloxの制限は変わりません。</p></section></div>
-</main><script>
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+body[data-t=pre]{font-size:21px}body[data-t=pa]{font-size:16px}
+main{max-width:1080px;margin:auto;padding:16px clamp(12px,3vw,28px) 40px}
+h1{font-size:1.7em;line-height:1.25;margin:0}h2{font-size:1.2em;line-height:1.35;margin:0 0 8px}h3{font-size:1.05em;margin:14px 0 6px}p{margin:0 0 10px}small,.s{font-size:max(.82em,14px)}
+.card{background:var(--card);border-radius:var(--r);padding:clamp(14px,2.4vw,22px)}
+.top{display:flex;gap:10px;align-items:center;justify-content:space-between;color:var(--on);margin-bottom:12px;flex-wrap:wrap}
+button,select,input,textarea{font:inherit;color:var(--ink)}
+button{font-weight:bold;background:var(--soft);border:0;border-radius:14px;min-height:48px;padding:8px 16px;cursor:pointer;touch-action:manipulation}
+button.go{background:var(--acc)}body[data-t=pa] button.go{color:#fff}
+button:disabled{opacity:.5}button:active:not(:disabled){transform:scale(.98)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:4px solid #1f77d0;outline-offset:2px}
+input,select,textarea{background:#fff;border:2px solid #7b8b9a;border-radius:12px;min-height:48px;padding:6px 12px;max-width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.big{font-size:1.4em;min-height:76px;width:100%}.num{font-size:1.9em;font-weight:bold;line-height:1.2}.okc{color:var(--ok)}.ngc{color:var(--ng)}
+.net{background:#fff4d6;border-radius:12px;padding:8px 14px;margin-bottom:12px;color:#10243a}
+/* ホーム */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:center}.ring{width:100%;max-width:320px;margin:auto;display:block}
+.lv{height:16px;border-radius:9px;background:var(--soft);overflow:hidden}.lv i{display:block;height:100%;background:var(--acc)}
+.bd{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;text-align:center}.bd div{background:var(--soft);border-radius:14px;padding:8px 4px;font-size:14px;line-height:1.3}.bd b{display:block;font-size:30px;line-height:1.3}.bd .no{opacity:.45}.bd .no b{filter:grayscale(1)}
+.mas{width:92px;flex:none}
+.bars{display:flex;gap:4px;align-items:flex-end;height:130px;border-bottom:2px solid var(--ink);padding-top:22px}.bars div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:13px;line-height:1.3}.bars i{display:block;background:#2aa7a1;border-radius:5px 5px 0 0}.days{display:flex;gap:4px;font-size:13px;text-align:center}.days span{flex:1}
+/* 問題 */
+.qbar{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;color:var(--on);margin-bottom:12px}.qbar .lv{background:#fff}
+.q{font-size:1.35em;font-weight:bold;line-height:1.5;text-align:center;margin:6px 0 14px}.txt{background:var(--soft);border-radius:14px;padding:14px 18px;line-height:2;margin-bottom:12px}
+.vis{text-align:center;margin-bottom:12px;display:flex;justify-content:center;align-items:center;gap:20px;flex-wrap:wrap}.vis svg.clk{width:min(230px,50vw)}svg.wide{width:min(420px,100%)}svg.mid{width:min(200px,50vw)}svg.shp{width:min(120px,24vw)}
+.opts{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}.opts button{min-height:76px;font-size:1.1em;line-height:1.4;border:3px solid transparent;border-radius:18px}.opts.b button{font-size:1.7em}.opts.n3{grid-template-columns:repeat(3,minmax(0,1fr))}.opts button.good{border-color:var(--ok);background:#d8f3e6}.opts button.bad{border-color:var(--ng);background:#fbe3e1}
+.dots{display:inline-block;font-size:36px;line-height:1.25}.dots i,.seq i,.nums i,.fr i{font-style:normal}.dots b{display:inline-block;width:14px}.opts .dots{font-size:26px}.addp{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center}
+.emo{font-size:96px;line-height:1.1}.wd{font-size:58px;font-weight:bold;letter-spacing:.08em;line-height:1.2}.kj{font-size:1.9em}.bal{font-size:44px;line-height:1.5}
+.seq,.nums{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-size:48px;line-height:1.2}.seq svg.shp{width:54px}.seq .qq{color:var(--ng);font-weight:bold}.nums i{background:#fff;border:3px solid var(--ink);border-radius:12px;min-width:64px;padding:4px 10px;font-size:32px;font-weight:bold;text-align:center}.col{display:grid;font-size:60px;line-height:1.2;border:4px solid var(--ink);border-radius:18px;padding:6px 26px}.col i{font-style:normal}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1.15;text-align:center}.fr i:first-child{border-bottom:3px solid;padding:0 6px}
+.ans{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;font-size:1.3em;font-weight:bold;margin-bottom:12px}.ans b{min-width:110px;min-height:58px;border:4px solid #7b8b9a;border-radius:14px;padding:4px 14px;text-align:center;background:#fff}.ans b.on{border-color:var(--acc)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:420px;margin:auto}.pad button{font-size:1.5em;min-height:64px}
+.fb{border-radius:18px;padding:14px 18px;margin-top:14px;text-align:center;font-size:1.1em;background:#fff4d6}.fb.g{background:#d8f3e6}.fb b{font-size:1.25em}
+.maze{touch-action:none;width:min(520px,100%,62vh);display:block;margin:auto}
+.df{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:720px;margin:auto}.df div{display:grid;gap:6px;background:var(--soft);border-radius:16px;padding:8px}.df span,.df button{font-size:clamp(34px,7vw,56px);line-height:1.2;text-align:center;padding:4px;min-height:0;background:#fff;border-radius:12px;border:3px solid transparent}.df .good{border-color:var(--ok)}
+.ov{position:fixed;inset:0;background:#10243acc;display:grid;place-items:center;padding:18px;z-index:9;overflow:auto}.ov>div{background:#fff;border-radius:26px;padding:26px;max-width:560px;width:100%;text-align:center}
+/* 保護者 */
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px}.tabs button{flex:none;background:#fff}.tabs button[aria-pressed=true],.seg button[aria-pressed=true]{background:#1c6ea4;color:#fff}
+.seg{display:inline-flex;border-radius:12px;overflow:hidden}.seg button{border-radius:0;min-height:46px;padding:6px 12px}.u{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid #d3dae1}
+.tag{display:inline-block;background:#fff0cf;border-radius:8px;padding:0 8px;font-size:14px}.al{background:#fff0cf;border-radius:12px;padding:10px 14px;margin-bottom:10px}
+.save{position:sticky;bottom:0;background:#fff;border-radius:14px;padding:12px;box-shadow:0 -2px 14px #0003;margin-top:12px}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:7px 8px;text-align:right;border-bottom:1px solid #d3dae1;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+.st{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #d3dae1;flex-wrap:wrap}.st .v{min-width:4.6em;text-align:center;font-weight:bold;display:inline-block}
+@media(max-width:620px){.hero{grid-template-columns:1fr}.ring{max-width:230px}.u{grid-template-columns:1fr}.opts.n3{grid-template-columns:repeat(2,minmax(0,1fr))}.emo{font-size:72px}.wd{font-size:44px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body><main id="app"></main>
+<script>
 {
-const $=i=>document.getElementById(i),KIDS={c1:'長男',c2:'次男',c3:'長女'};
-const load=k=>{try{return localStorage.getItem('tt_'+k)}catch{return null}},save=(k,v)=>{try{localStorage.setItem('tt_'+k,v)}catch{}};
-const ID=/^[A-Za-z0-9_-]{20,200}$/;
-const h=location.hash.slice(1);if(ID.test(h))save('api',h);
-const api=ID.test(h)?h:load('api');
-let kid=load('kid'),tab=load('tab'),st=null,live=false,dup=false,busy=false,polling=false,seq=0;
-const kept=!!(KIDS[kid]&&tab);let nk=kid,nt=tab,picking=!kept;
-const time=n=>new Date(n).toLocaleTimeString('ja-JP');
-async function call(action){
-  const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
-  try{
-    // Googleのログイン情報は送らない
-    const r=await fetch('https://script.google.com/macros/s/'+api+'/exec',{method:'POST',credentials:'omit',signal:c.signal,body:JSON.stringify({action,kid,tablet:tab})});
-    const j=await r.json();if(!j.ok)throw 0;return j.data;
-  }finally{clearTimeout(t)}
-}
-function draw(){
-  $('setup').hidden=!!api;$('pick').hidden=!api||!picking;$('play').hidden=!api||picking;
-  if(!api){$('conn').textContent='最初に、保護者の方が設定してください。';return}
-  for(const k in KIDS)$('k-'+k).setAttribute('aria-pressed',nk===k);
-  for(const t of['A','B'])$('t-'+t).setAttribute('aria-pressed',nt===t);
-  $('decide').disabled=!(KIDS[nk]&&nt);if(picking)return;
-  $('who').textContent=KIDS[kid]+'の画面';$('where').textContent='タブレット'+tab;
-  const g=st?.grants[kid],o=st?.signals[kid+'_'+(tab==='A'?'B':'A')];
-  $('grant').textContent=g?`60分を1回付与（タブレット${g.by}、${time(g.at)}）`:'まだ付与されていません';
-  for(const b of['send','claim','reset'])$(b).disabled=!live||busy;$('change').disabled=busy;
-  [live,kept,!!o,dup].forEach((v,i)=>{const e=$('r'+(i+1));e.textContent=v?'合格':'未確認';e.className=v?'ok':''});
-}
-function got(s){st=s;live=true;$('conn').textContent='記録につながりました。';draw()}
-async function act(a,ok){
-  busy=true;seq++;$('msg').textContent='処理しています…';draw();
-  try{const s=await call(a);busy=false;if(a==='claim'&&!s.added)dup=true;if(a==='reset')dup=false;$('msg').textContent=ok(s);got(s)}
-  catch{busy=false;$('msg').textContent='結果を確認できませんでした。もう一度押しても二重には付きません。';draw()}
-}
-async function poll(){
-  if(!api||polling||busy||document.hidden)return;polling=true;const n=seq;
-  try{const s=await call('state');if(n===seq)got(s)}
-  catch{if(n===seq){live=false;$('conn').textContent='記録につながりません。通信と、Apps ScriptのURLを確認してください。';draw()}}
-  polling=false;
-}
-$('kids').innerHTML=Object.entries(KIDS).map(([k,n])=>`<button id="k-${k}">${n}</button>`).join('');
-$('tabs').innerHTML=['A','B'].map(t=>`<button id="t-${t}">${t}</button>`).join('');
-for(const k in KIDS)$('k-'+k).onclick=()=>{nk=k;draw()};
-for(const t of['A','B'])$('t-'+t).onclick=()=>{nt=t;draw()};
-$('decide').onclick=()=>{kid=nk;tab=nt;save('kid',kid);save('tab',tab);picking=false;dup=false;draw()};
-$('change').onclick=()=>{picking=true;draw()};
-$('send').onclick=()=>act('signal',()=>'合図を送りました。');
-$('claim').onclick=()=>act('claim',s=>s.added?'60分を付与しました。もう一度押して試してください。':'今日の分は付与済みなので、追加しませんでした。');
-$('reset').onclick=()=>act('reset',()=>'今日の記録を消しました。');
-$('make').onclick=()=>{
-  const m=$('url').value.trim().match(/^https:\/\/script\.google\.com\/macros\/s\/([A-Za-z0-9_-]{20,200})\/exec$/);
-  $('conn').textContent=m?'リンクができました。':'URLを確認してください。末尾が /exec のURLが必要です。';
-  $('made').hidden=!m;if(m)$('link').textContent=location.href.split('#')[0]+'#'+m[1];
+// ===== 問題の部品 =====
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[R(0,a.length-1)];
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const some=(a,n)=>shuf(a).slice(0,n);
+const num=(q,a,e,o={})=>({t:'num',q,a:[].concat(a).map(String),lab:o.lab||['',''],e,...o});
+const ch=(q,c,w,e,o={})=>{const s=new Set([c]);for(const x of w)if(s.size<(o.n||4))s.add(x);const opts=shuf([...s]);return{t:'ch',q,opts,a:opts.indexOf(c),c,e,...o}};
+const near=(n,min=0,st=1)=>shuf([n-st,n+st,n+2*st,n-2*st,n+3*st].filter(x=>x>=min&&x!==n));
+const chn=(q,n,e,o={})=>ch(q,String(n),near(n,o.min??0,o.st||1).map(String),e,o);
+const svg=(w,h,b,c='')=>`<svg viewBox="0 0 ${w} ${h}" class="${c}" role="img">${b}</svg>`;
+const EMO=['🍎','🍓','🐟','🌸','⭐','🚗','🍩','🐤','🎈','🍄'];
+const row=(e,n)=>`<span class="dots">${Array.from({length:n},(_,i)=>`<i>${e}</i>`+(i%5===4&&i<n-1?(i%10===9?'<br>':'<b></b>'):'')).join('')}</span>`;
+const COL={あか:'#e5383b',あお:'#1f77d0',きいろ:'#ffd21f',みどり:'#2f9e44',むらさき:'#8e44ad',オレンジ:'#ff8c1a',くろ:'#222',ピンク:'#ff8fb8'};
+const SH={まる:'<circle cx="50" cy="50" r="38"/>',さんかく:'<path d="M50 12 90 86H10Z"/>',しかく:'<rect x="15" y="15" width="70" height="70"/>',ほし:'<path d="M50 8 62 38 94 40 69 60 78 92 50 74 22 92 31 60 6 40 38 38Z"/>',ハート:'<path d="M50 88C-10 48 18 8 50 34 82 8 110 48 50 88Z"/>',ながしかく:'<rect x="5" y="28" width="90" height="44"/>'};
+const shp=(s,c,k=1)=>svg(100,100,`<g fill="${COL[c]||c}" stroke="#10243a" stroke-width="3" stroke-linejoin="round" transform="translate(${50-50*k} ${50-50*k}) scale(${k})">${SH[s]}</g>`,'shp');
+const clock=(h,m)=>{const a=(d,l,w)=>{const r=(d-90)*Math.PI/180;return`<line x1="100" y1="100" x2="${100+l*Math.cos(r)}" y2="${100+l*Math.sin(r)}" stroke="${w>6?'#10243a':'#e5383b'}" stroke-width="${w}" stroke-linecap="round"/>`};
+ let b='<circle cx="100" cy="100" r="94" fill="#fff" stroke="#10243a" stroke-width="6"/>';for(let i=0;i<60;i++){const r=i*6*Math.PI/180,k=i%5?86:82;b+=`<line x1="${100+91*Math.sin(r)}" y1="${100-91*Math.cos(r)}" x2="${100+k*Math.sin(r)}" y2="${100-k*Math.cos(r)}" stroke="#10243a" stroke-width="${i%5?1:3}"/>`}
+ for(let i=1;i<=12;i++){const r=i*30*Math.PI/180;b+=`<text x="${100+69*Math.sin(r)}" y="${107-69*Math.cos(r)}" text-anchor="middle" font-size="20" font-weight="bold" fill="#10243a">${i}</text>`}
+ return svg(200,200,b+a(h%12*30+m/2,40,9)+a(m*6,62,5),'clk')};
+const frac=(n,d)=>`<span class="fr"><i>${n}</i><i>${d}</i></span>`;
+const bar=(n,d)=>svg(300,60,Array.from({length:d},(_,i)=>`<rect x="${3+i*294/d}" y="4" width="${294/d}" height="52" fill="${i<n?'#ff9f5a':'#fff'}" stroke="#10243a" stroke-width="3"/>`).join(''),'wide');
+const NAMES=['はる','そら','みお','れん','ゆい','だいち','あおい','けん'];
+const NW=['','ひとつ','ふたつ','みっつ','よっつ','いつつ','むっつ','ななつ','やっつ','ここのつ','とお'];
+
+// ----- ことばのデータ -----
+const W=s=>s.split(/\s+/).filter(Boolean).map(x=>x.split(':'));
+const PIC=W('いぬ:🐶 ねこ:🐱 うさぎ:🐰 さる:🐵 くま:🐻 ぶた:🐷 うし:🐮 とり:🐦 りんご:🍎 みかん:🍊 ぶどう:🍇 いちご:🍓 くるま:🚗 でんしゃ:🚃 ふね:🚢 ひこうき:✈️ かさ:☂️ くつ:👟 ほし:⭐ つき:🌙 はな:🌸 かに:🦀 たこ:🐙 へび:🐍 おにぎり:🍙 すいか:🍉 めがね:👓 とけい:⏰ ぞう:🐘 らいおん:🦁 きりん:🦒 ろうそく:🕯️ なす:🍆 にんじん:🥕 もも:🍑 やま:⛰️ ゆき:❄️ わに:🐊 まど:🪟 むし:🐛 さかな:🐟 そら:🌤️ あり:🐜 えんぴつ:✏️ けむし:🐛 せみ:🦗 ほん:📖 みみ:👂 りす:🐿️ ひつじ:🐑').filter(x=>!['まど','けむし','せみ','そら','むし'].includes(x[0]));
+const KPIC=W('バナナ:🍌 トマト:🍅 パンダ:🐼 ケーキ:🍰 バス:🚌 ピアノ:🎹 ボール:⚽ カメラ:📷 レモン:🍋 ロケット:🚀 ギター:🎸 パン:🍞 チーズ:🧀 テレビ:📺 ベッド:🛏️ クッキー:🍪 ペンギン:🐧 コアラ:🐨 メロン:🍈 ハート:❤️ ドア:🚪 ズボン:👖 リボン:🎀 サッカー:⚽ イルカ:🐬');
+const H1='あいうえおかきくけこさしすせそたちつてとなにぬねの',H2='はひふへほまみむめもやゆよらりるれろわをん',HD='がぎぐげござじずぜぞだでどばびぶべぼぱぴぷぺぽ';
+const LIKE={あ:'おめぬ',い:'りこに',う:'らつろ',え:'ふんそ',お:'あむす',か:'やけが',き:'さちま',く:'へしつ',け:'はほに',こ:'にいて',さ:'きちら',し:'もつく',す:'むおよ',せ:'せサや',そ:'てえろ',た:'なにこ',ち:'さらき',つ:'うして',て:'そつく',と:'こをて',な:'たはお',に:'こけた',ぬ:'ねめあ',ね:'れわぬ',の:'めあぬ',は:'ほけま',ひ:'いしう',ふ:'えいう',へ:'くりし',ほ:'はまけ',ま:'ほもき',み:'ひめか',む:'すおみ',め:'ぬのあ',も:'しまと',や:'かゆせ',ゆ:'やのよ',よ:'まゆす',ら:'うちろ',り:'いこけ',る:'ろらそ',れ:'ねわる',ろ:'るらそ',わ:'れねや',を:'ちとお',ん:'えくれ'};
+const letterQ=set=>lv=>{const c=[...set],[w,e]=pick(PIC.filter(p=>c.includes(p[0][0])));const x=w[0],pool=lv>1?[...(LIKE[x]||'')].filter(z=>/[ぁ-ん]/.test(z)):[];
+ return ch('○に はいる もじは どれ？',x,[...pool,...shuf(c.filter(z=>z!==x))],`「${w}」だから「${x}」だよ。`,{v:`<div class="emo">${e}</div><div class="wd">○${w.slice(1)}</div>`,say:`${w}。さいしょの もじは どれかな？`,n:lv>1?4:3,big:1})};
+const READS={
+k11:W('一つ:ひとつ 二つ:ふたつ 三つ:みっつ 四つ:よっつ 五つ:いつつ 六つ:むっつ 七つ:ななつ 八つ:やっつ 九つ:ここのつ 十:じゅう 山:やま 川:かわ 木:き 日:ひ 月:つき 水:みず 人:ひと 口:くち 目:め 上:うえ 下:した 雨:あめ 田:た'),
+k12:W('大きい:おおきい 小さい:ちいさい 中:なか 子:こ 犬:いぬ 虫:むし 貝:かい 耳:みみ 手:て 足:あし 車:くるま 白い:しろい 赤い:あかい 青い:あおい 花:はな 草:くさ 竹:たけ 空:そら 石:いし 先生:せんせい 学校:がっこう 土:つち 男の子:おとこのこ 女の子:おんなのこ 入る:はいる 出る:でる 見る:みる 休む:やすむ 本:ほん'),
+k13:W('右:みぎ 左:ひだり 森:もり 林:はやし 村:むら 町:まち 糸:いと 玉:たま 王さま:おうさま 力:ちから 夕日:ゆうひ 早い:はやい 音:おと 文字:もじ 正しい:ただしい 立つ:たつ 百円:ひゃくえん 千円:せんえん 天気:てんき 気もち:きもち'),
+k21:W('春:はる 夏:なつ 秋:あき 冬:ふゆ 雪:ゆき 風:かぜ 雲:くも 晴れ:はれ 朝:あさ 昼:ひる 夜:よる 今日:きょう 毎日:まいにち 読む:よむ 書く:かく 話す:はなす 聞く:きく 言う:いう 国語:こくご 算数:さんすう 絵:え 紙:かみ 黄色:きいろ 黒い:くろい'),
+k22:W('父:ちち 母:はは 兄:あに 姉:あね 弟:おとうと 妹:いもうと 友だち:ともだち 親子:おやこ 馬:うま 牛:うし 鳥:とり 魚:さかな 肉:にく 米:こめ 麦:むぎ 茶:ちゃ 食べる:たべる 作る:つくる 売る:うる 買う:かう 店:みせ 家:いえ 門:もん 戸:と 道:みち'),
+k23:W('東:ひがし 西:にし 南:みなみ 北:きた 前:まえ 後ろ:うしろ 内がわ:うちがわ 外:そと 近い:ちかい 遠い:とおい 高い:たかい 長い:ながい 太い:ふとい 細い:ほそい 新しい:あたらしい 古い:ふるい 強い:つよい 弱い:よわい 明るい:あかるい 考える:かんがえる 教える:おしえる 答える:こたえる 走る:はしる 歩く:あるく 止まる:とまる 電車:でんしゃ 会社:かいしゃ 野原:のはら 谷:たに'),
+k31:W('物語:ものがたり 登場:とうじょう 言葉:ことば 動く:うごく 旅:たび 農家:のうか 葉:は 開く:ひらく 深い:ふかい 緑:みどり 様子:ようす 着る:きる 習う:ならう 漢字:かんじ 意味:いみ 問題:もんだい 研究:けんきゅう 調べる:しらべる 助ける:たすける 遊ぶ:あそぶ 全部:ぜんぶ 始める:はじめる 世界:せかい 使う:つかう 表す:あらわす 短い:みじかい 温かい:あたたかい 平ら:たいら'),
+k32:W('仕事:しごと お客さん:おきゃくさん 商品:しょうひん 安い:やすい 氷:こおり 飲む:のむ 病院:びょういん 薬:くすり 医者:いしゃ 運ぶ:はこぶ 乗る:のる 急ぐ:いそぐ 横:よこ 港:みなと 波:なみ 湖:みずうみ 島:しま 橋:はし 坂:さか 向かう:むかう 進む:すすむ 返す:かえす 拾う:ひろう 重い:おもい 軽い:かるい 畑:はたけ'),
+k33:W('豆:まめ 育てる:そだてる 実る:みのる 根:ね 植える:うえる 勝つ:かつ 負ける:まける 投げる:なげる 打つ:うつ 球:たま 宿題:しゅくだい 筆:ふで 決める:きめる 予定:よてい 相談:そうだん 受ける:うける 配る:くばる 消す:けす 終わる:おわる 集める:あつめる 等しい:ひとしい 転ぶ:ころぶ 待つ:まつ 起きる:おきる'),
+k34:W('神様:かみさま 昔:むかし 炭:すみ 鉄:てつ 銀:ぎん 笛:ふえ 鼻:はな 歯:は 血:ち 皮:かわ 指:ゆび 悲しい:かなしい 幸せ:しあわせ 福:ふく 暗い:くらい 暑い:あつい 寒い:さむい 美しい:うつくしい 洋服:ようふく 昭和:しょうわ 整える:ととのえる 命:いのち 落ちる:おちる 流れる:ながれる'),
+k41:W('案内:あんない 信じる:しんじる 辞典:じてん 印:しるし 伝える:つたえる 便利:べんり 位置:いち 熱い:あつい 飛ぶ:とぶ 成功:せいこう 種:たね 栄養:えいよう 観察:かんさつ 季節:きせつ 静か:しずか 結ぶ:むすぶ 必ず:かならず 最後:さいご 愛する:あいする 試す:ためす 健康:けんこう 天候:てんこう'),
+k42:W('祝う:いわう 折る:おる 笑う:わらう 続く:つづく 願う:ねがう 戦う:たたかう 協力:きょうりょく 努力:どりょく 失敗:しっぱい 希望:きぼう 借りる:かりる 働く:はたらく 積む:つむ 冷たい:つめたい 包む:つつむ 別れる:わかれる 選挙:せんきょ 料理:りょうり 機械:きかい 望む:のぞむ 覚える:おぼえる 変わる:かわる'),
+k43:W('卒業:そつぎょう 梅:うめ 松:まつ 巣:す 塩:しお 焼く:やく 満ちる:みちる 浅い:あさい 清い:きよい 浴びる:あびる 陸地:りくち 海底:かいてい 競争:きょうそう 参加:さんか 記録:きろく 単位:たんい 未来:みらい 残る:のこる 欠ける:かける 群れ:むれ')};
+let EXC='';
+const kanjiQ=key=>lv=>{const all=READS[key];let L=all.filter(w=>![...w[0]].some(c=>EXC.includes(c)));if(!L.length)L=all;const [w,y]=pick(L);
+ if(lv===1||R(0,1))return ch(`<span class="kj">${w}</span>の 読み方は？`,y,shuf(all.filter(x=>x[1]!==y)).sort((a,b)=>Math.abs(a[1].length-y.length)-Math.abs(b[1].length-y.length)).map(x=>x[1]),`「${w}」は「${y}」と読みます。`,{key:'r'+w});
+ return ch(`「${y}」を 漢字で 書くと？`,w,shuf(all.filter(x=>x[1]!==y)).map(x=>x[0]),`「${y}」は「${w}」と書きます。`,{key:'w'+w,big:1})};
+const pair=(L,f,g)=>lv=>{const p=pick(L),i=lv>1&&g?R(0,1):0,o=shuf(L.filter(x=>x!==p&&x[0]!==p[0]&&x[1]!==p[1]));return i?ch(g(p[1]),p[0],o.map(x=>x[0]),`「${p[0]}」は「${p[1]}」。`,{key:'b'+p[0]}):ch(f(p[0]),p[1],o.map(x=>x[1]),`「${p[0]}」は「${p[1]}」。`,{key:'a'+p[0]})};
+const P=s=>s.trim().split('\n').map(l=>l.split('|'));
+const JUKU=P(`山に登ること|登山
+車を運転する人|運転手
+海の水|海水
+新しい年|新年
+車が進むのを止めること|停車
+木を植えること|植木
+高いところと低いところ|高低
+強いことと弱いこと|強弱
+学校へ行くこと|登校
+学校から家に帰ること|下校
+顔をあらうこと|洗顔
+流れる星|流星
+深い海|深海
+人が多く集まる計画の会|集会
+外国へ旅に出ること|海外旅行
+曲を作ること|作曲`).filter(x=>!/停|洗|顔|集会/.test(x[1]));
+const VOC=P(`あわただしい|いそがしくて落ち着かない
+なつかしい|昔のことを思い出して心がひかれる
+おそるおそる|こわがりながら
+たちまち|あっという間に
+うっかり|気がつかずに
+まれに|たまにしかないようす
+ひときわ|ほかとくらべて目立って
+くやむ|あとで残念に思う
+はげます|元気が出るように声をかける
+ことわる|たのみごとを引き受けない
+ためらう|まよってすぐに動けない
+さっそく|すぐに
+かたむく|ななめになる
+とっさに|考えるひまもなくすぐに
+ほこらしい|人にじまんしたい気持ち
+おだやか|静かで落ち着いている`);
+const KOTO=P(`さるも木から落ちる|名人でも失敗することがある
+石の上にも三年|つらくてもがまんして続ければうまくいく
+ちりもつもれば山となる|小さなことも重ねれば大きくなる
+急がば回れ|急ぐときほど安全で確かな方法がよい
+花よりだんご|見て美しいものより役に立つものがよい
+ねこに小判|ねうちの分からない人にあげてもむだである
+おにに金ぼう|強いものがさらに強くなる
+百聞は一見にしかず|何度も聞くより一度見るほうがよく分かる
+時は金なり|時間はお金のように大切である
+笑う門には福来たる|いつも笑っている家には幸せがやってくる
+善は急げ|よいと思ったことはすぐに始めるのがよい
+二兎を追う者は一兎をも得ず|一度に二つをねらうとどちらも失敗する
+泣きっつらにはち|悪いことの上にさらに悪いことが重なる
+となりの花は赤い|人のものは自分のものよりよく見える`);
+const KANYO=P(`耳がいたい|自分の弱みを言われて聞くのがつらい
+首を長くする|今か今かと待つ
+目がない|とても好きである
+口がかたい|ひみつを人に話さない
+かたを落とす|がっかりする
+顔が広い|知り合いが多い
+手を焼く|うまくあつかえずこまる
+うでをみがく|練習してわざを上達させる
+鼻が高い|とくいな気持ちである
+足がぼうになる|歩きすぎて足がつかれる
+むねをなでおろす|ほっと安心する
+水に流す|前にあったことをなかったことにする`);
+const OPP=[['大きい','小さい'],['長い','みじかい'],['高い','ひくい'],['新しい','古い'],['明るい','くらい'],['太い','細い'],['強い','弱い'],['多い','少ない'],['近い','遠い'],['おもい','かるい'],['あつい','さむい'],['はやい','おそい'],['売る','買う'],['行く','帰る'],['あける','しめる'],['入る','出る']];
+const oppQ=(k)=>lv=>{const p=shuf(pick(OPP)),o=shuf(OPP.filter(x=>!x.includes(p[0]))).map(x=>pick(x));const f=s=>k?s:hira(s);return ch(`「${f(p[0])}」の はんたいの ことばは？`,f(p[1]),o.map(f),`「${f(p[0])}」の はんたいは「${f(p[1])}」。`,{key:'o'+p[0]})};
+const HM={大:'おお',小:'ちい',長:'なが',高:'たか',新:'あたら',古:'ふる',明:'あか',太:'ふと',細:'ほそ',強:'つよ',弱:'よわ',多:'おお',少:'すく',近:'ちか',遠:'とお',売:'う',買:'か',行:'い',帰:'かえ',入:'はい',出:'で'};
+const hira=s=>[...s].map(c=>HM[c]||c).join('');
+const GRP=[['どうぶつ',['いぬ','ねこ','ぞう','きりん','うさぎ','くま'],'🐶🐱🐘🦒🐰🐻'],['くだもの',['りんご','みかん','ぶどう','いちご','もも','すいか'],'🍎🍊🍇🍓🍑🍉'],['のりもの',['くるま','でんしゃ','ふね','ひこうき','ばす','じてんしゃ'],'🚗🚃🚢✈️🚌🚲'],['やさい',['にんじん','なす','とまと','きゅうり','とうもろこし','ぶろっこりー'],'🥕🍆🍅🥒🌽🥦'],['きるもの',['ぼうし','くつ','しゃつ','てぶくろ','くつした','ずぼん'],'🧢👟👕🧤🧦👖']].map(g=>[g[0],g[1],[...new Intl.Segmenter('ja',{granularity:'grapheme'}).segment(g[2])].map(x=>x.segment)]);
+const groupPic=lv=>{const [a,b]=some(GRP,2),i=R(0,5);const o=some(a[2],lv>1?4:3);const x=b[2][i];return ch('なかまはずれは どれ？',x,o,`ほかは みんな ${a[0]}。これは ${b[0]}だよ。`,{big:1,n:lv>1?5:4})};
+const groupWord=lv=>{const [a,b]=some(GRP,2);if(lv<2)return ch('なかまはずれは どれ？',pick(b[1]),some(a[1],3),`ほかは ${a[0]}の なかま。`);const s=some(a[1],4);return ch(`「${s.slice(0,3).join('・')}」の なかまは どれ？`,s[3],shuf(GRP.filter(g=>g!==a)).map(g=>pick(g[1])),`みんな ${a[0]}の なかま。`)};
+
+// ----- 文章読解 -----
+const WHO=['はるさん','そらさん','みおさん','れんさん','ゆいさん','けんさん'];
+const readS=lv=>{const [a,b]=some(WHO,2),pl=some(['こうえん','うみ','としょかん','どうぶつえん','おみせ'],4),it=some([['どんぐり','ひろいました'],['かいがら','ひろいました'],['きれいな はっぱ','みつけました'],['あかい ボール','みつけました'],['ちいさな かえる','みつけました']],4),d=some(['きのう','けさ','にちようびに'],2),n=R(2,5);
+ const s=`${d[0]} ${a}は、${b}と ${pl[0]}へ いきました。${a}は、${it[0][0]}を ${it[0][1]}。${b}は、それを みて にっこりしました。`+(lv>1?`それから、ふたりは ${n}かい かけっこを して、おやつを たべました。`:'');
+ const Q=[[`どこへ いきましたか。`,pl[0],pl.slice(1)],[`${a}は なにを ${it[0][1].replace('ました','ましたか')}。`,it[0][0],it.slice(1).map(x=>x[0])],[`${a}は だれと いきましたか。`,b,WHO.filter(x=>x!==a&&x!==b)],[`にっこりしたのは だれですか。`,b,[a,...WHO.filter(x=>x!==a&&x!==b)]]];if(lv>1)Q.push(['かけっこの あとに したことは？','おやつを たべた',['うちに かえった','ほんを よんだ','えを かいた']]);
+ const q=pick(Q);return ch(q[0],q[1],q[2],`文を もう一ど よんで、「${q[1]}」を さがそう。`,{txt:s,slow:1})};
+const read2=lv=>{const a=pick(WHO),j=shuf([['まず','てを あらいました'],['','やさいを きりました'],['','なべで にました'],['','おさらに もりつけました']]),w=pick(['カレー','スープ','シチュー']),why=pick([['お母さんが つかれていた','お母さんに 休んでほしかった'],['弟の たんじょう日だった','弟を よろこばせたかった'],['おばあちゃんが 来る日だった','おばあちゃんに 食べてほしかった']]);
+ const st=['手を あらいました','やさいを 切りました','なべで にました','おさらに もりつけました'],s=`日曜日、${a}は 夕ごはんに ${w}を 作りました。${why[0]}からです。はじめに ${st[0]}。つぎに ${st[1]}。それから ${st[2]}。さいごに ${st[3]}。みんなは「おいしいね。」と 言って、おかわりを しました。`;
+ const i=R(1,2),Q=[[`${a}が ${w}を 作ったのは なぜですか。`,`${why[0]}から`,['おなかが すいていたから','雨が ふっていたから','先生に 言われたから']],[`「${st[i]}」の すぐ あとに したことは？`,st[i+1],st.filter((x,k)=>k!==i+1&&k!==i)],['みんなが おかわりを したのは なぜですか。','おいしかったから',['りょうが 少なかったから','なべが 小さかったから','テレビを 見ていたから']]];
+ const q=pick(Q);return ch(q[0],q[1],q[2],`文の中に 答えが あります。「${q[1]}」。`,{txt:s,slow:1})};
+const RD3=[
+["アリは、えさを見つけると、おなかの先から特別なにおいを出しながら巣に帰ります。ほかのアリは、そのにおいをたどってえさの場所まで行きます。だから、アリは行列を作るのです。",["アリが行列を作るのはなぜですか。","仲間のにおいをたどるから",["一ぴきでは道がこわいから","前のアリが見えるから","太陽の方へ歩くから"]],["アリがにおいを出すのはいつですか。","えさを見つけて巣に帰るとき",["巣の中でねるとき","雨がふりだしたとき","てきと戦うとき"]]],
+["ひまわりの種を、ぼくは校庭のすみに植えた。毎朝水をやったが、十日たっても芽は出ない。あきらめかけた十二日目の朝、土の間から小さな緑が顔を出していた。ぼくは思わず「やった。」とさけんだ。",["芽が出たのは植えてから何日目ですか。","十二日目",["十日目","二日目","二十日目"]],["「小さな緑」とは何のことですか。","ひまわりの芽",["校庭の草","カエル","葉の上の虫"]],["さけんだときの「ぼく」の気持ちは？","うれしい",["はずかしい","くやしい","さびしい"]]],
+["パンがふくらむのは、イーストという小さな生き物のはたらきです。イーストは、生地の中のさとうを食べてガスを出します。そのガスが生地の中にとじこめられて、パンはふわふわになるのです。",["イーストは何を食べますか。","さとう",["しお","ガス","バター"]],["パンをふくらませているものは何ですか。","イーストが出すガス",["やくときの火","たまごの白身","つめたい水"]]],
+["昔の人は、冷ぞう庫がなくても食べ物を長くとっておく方法を知っていました。たとえば、魚に塩をふってほすと、水分がへってくさりにくくなります。大根をつけ物にするのも、同じくふうの一つです。",["魚をほすとくさりにくくなるのはなぜですか。","水分がへるから",["かたくなるから","太陽で焼けるから","においが消えるから"]],["この文章は何について書かれていますか。","食べ物を長くとっておくくふう",["魚のつり方","大根の育て方","冷ぞう庫の使い方"]]],
+["ゆみは、図書館で借りた本をバスにわすれてしまった。すぐにバス会社へ電話をかけると、「ありますよ。安心してください。」と係の人が言った。ゆみは大きく息をはいて、受話器を置いた。",["ゆみが本をわすれたのはどこですか。","バスの中",["図書館","学校","バス会社"]],["大きく息をはいたときの気持ちは？","ほっとした",["おこった","たいくつした","こわくなった"]]],
+["フクロウは、暗い夜でもえものをつかまえることができます。目がよいだけでなく、耳もとてもよいからです。また、羽がやわらかいので、飛ぶときにほとんど音がしません。えものは、気づかないうちにつかまってしまいます。",["フクロウが飛ぶときに音がしないのはなぜですか。","羽がやわらかいから",["体が小さいから","ゆっくり飛ぶから","夜は風がないから"]],["文章に書かれていないことはどれですか。","昼は木のあなでねむる",["耳がよい","目がよい","音を立てずに飛ぶ"]]],
+["運動会のリレーで、けんはバトンを落とした。チームは三位だった。下を向いているけんのかたを、たくやがぽんとたたいた。「来年は、いっしょに一位をとろう。」けんは顔を上げて、うなずいた。",["けんが下を向いていたのはなぜですか。","自分の失敗で勝てなかったと思ったから",["おなかがいたかったから","走るのがきらいだから","たくやとけんかしたから"]],["たくやはどんな人だと分かりますか。","友だちをはげます人",["すぐにおこる人","負けずぎらいでいばる人","人の失敗を笑う人"]]],
+["日本の町には、いろいろな形のポストがあります。昔のポストは丸い形をしていましたが、今は四角い形が多くなりました。四角いと、中に入れるふくろに手紙が集めやすく、仕事が早くすむからです。",["今、四角いポストが多いのはなぜですか。","手紙を集めやすいから",["色をぬりやすいから","遠くから見えるから","丸い形がきらわれたから"]],["昔のポストはどんな形でしたか。","丸い形",["四角い形","三角の形","家の形"]]],
+["ダンゴムシは、さわると体を丸めます。やわらかいおなかを、かたいせなかで守っているのです。落ち葉を食べて細かくするので、土をゆたかにする役目もあります。小さいけれど、林の大切な住人です。",["ダンゴムシが体を丸めるのは何のためですか。","やわらかいおなかを守るため",["あたたかくするため","早く転がるため","ねむるため"]],["林の役に立っているのはどんなことですか。","落ち葉を食べて細かくすること",["鳥のえさを運ぶこと","花をさかせること","木に水をやること"]]],
+["あすかは、朝早く起きて庭に出た。白い息がふわりとうかんで消えた。水の入ったバケツには、うすい氷がはっていた。そっと指でおすと、ぱりんと小さな音がした。",["この文章の季節はいつですか。","冬",["春","夏","秋"]],["「ぱりん」と音を立てたのは何ですか。","氷",["バケツ","まど","コップ"]]]];
+const readL=L=>()=>{const p=pick(L),q=pick(p.slice(1));return ch(q[0],q[1],q[2],`本文から考えると「${q[1]}」です。`,{txt:p[0],slow:1,key:q[0]})};
+const RD4=[["川の水は、上流では石をけずりながら速く流れます。中流になると流れはゆるやかになり、運ばれた石は角がとれて丸くなります。下流では、細かい砂や土が積もって平らな土地ができます。",["石が丸くなるのはなぜですか。","運ばれる間に角がとれるから",["もともと丸いから","人がみがくから","日光に当たるから"]],["平らな土地ができるのはどこですか。","下流",["上流","中流","海の底"]]],
+["由香は、転校してきた日のことをよく覚えている。だれとも話せずにいた休み時間、一人の子が「その筆箱、かわいいね。」と声をかけてくれた。たった一言だったが、教室が急に明るくなった気がした。",["「教室が明るくなった」とはどういうことですか。","由香の気持ちが軽くなった",["電気がついた","晴れてきた","人がふえた"]],["由香はそれまでどんな気持ちでしたか。","心細かった",["たいくつで怒っていた","とくいになっていた","安心していた"]]],
+["渡り鳥は、季節によって住む場所を変えます。寒い地方の鳥が冬に南へ向かうのは、寒さをさけるためだけではありません。雪や氷で食べ物が取れなくなるからです。",["渡り鳥が冬に南へ行く大きな理由は？","食べ物が取れなくなるから",["飛ぶ練習をするため","仲間がきらいだから","夜が短いから"]],["筆者が伝えたいことに近いのは？","寒さだけが理由ではない",["鳥は寒さを感じない","南は食べ物が少ない","渡り鳥は冬が好きだ"]]],
+["ぼくの祖父は、古い時計を直す仕事をしている。「止まった時計も、部品を一つずつきれいにすれば、また動き出す。」祖父はそう言って、小さなねじをつまんだ。その指先は、まほう使いのように見えた。",["「まほう使いのように見えた」のはなぜですか。","祖父のわざがすばらしいと感じたから",["ぼうしをかぶっていたから","指が光っていたから","祖父がこわかったから"]],["祖父の仕事は何ですか。","古い時計を直す仕事",["ねじを作る仕事","時計を売る仕事","まほうを見せる仕事"]]]];
+const MOD=[['白い犬が 元気に 走る。','元気に','走る','くわしくしていることば'],['赤い花が 庭に さいた。','赤い','花が'],['妹は 大きな 声で 歌う。','大きな','声で'],['姉が ゆっくり 本を 読む。','ゆっくり','読む'],['つめたい 風が ふく。','つめたい','風が'],['ぼくは 青い ぼうしを かぶる。','青い','ぼうしを'],['雨が はげしく ふる。','はげしく','ふる'],['小さな 鳥が 空を 飛ぶ。','小さな','鳥が'],['父は 新しい 車を 買った。','新しい','車を'],['星が きらきら 光る。','きらきら','光る']];
+const modQ=()=>{const m=pick(MOD),w=m[0].replace('。','').split(' ').filter(x=>x!==m[1]&&x!==m[2]);return ch(`「${m[1]}」が くわしくしている 言葉は？`,m[2].replace(/。/,''),[...w,m[1]],`「${m[1]} → ${m[2]}」とつながります。`,{txt:m[0],key:m[0]})};
+const SUBJ=[['犬が にわで ほえる。','犬が','ほえる'],['ぼくは 本を 読む。','ぼくは','読む'],['花が きれいに さく。','花が','さく'],['妹は 公園で あそぶ。','妹は','あそぶ'],['父が 車を あらう。','父が','あらう'],['鳥は 空を とぶ。','鳥は','とぶ'],['先生が 黒ばんに 書く。','先生が','書く'],['雨が しずかに ふる。','雨が','ふる']];
+const subjQ=()=>{const m=pick(SUBJ),k=R(1,2),w=m[0].replace('。','').split(' ').filter(x=>x!==m[k]);return ch(k===1?'主語（だれが・何が）は どれ？':'述語（どうする）は どれ？',m[k],w,`主語は「${m[1]}」、述語は「${m[2]}」。`,{txt:m[0],key:m[0]+k})};
+const HAWO=P(`わたし○ がっこうへ いく。|は
+ほん○ よむ。|を
+こうえん○ いく。|へ
+いぬ○ かわいい。|は
+みず○ のむ。|を
+うみ○ およぎに いく。|へ
+おとうと○ 五さいです。|は
+てがみ○ かく。|を
+はな○ うえる。|を
+ぼく○ りんごが すきだ。|は
+えき○ むかう。|へ
+くつ○ はく。|を`);
+const SMALL=P(`🐸|かえる|かへる|かえろ
+🍵|おちゃ|おちや|おちょ
+🚃|でんしゃ|でんしや|でんしょ
+📮|きって|きつて|きて
+👶|あかちゃん|あかちやん|あかちゅん
+🧹|そうじ|そおじ|そじ
+🐄|ぎゅうにゅう|ぎゆうにゆう|ぎゅにゅ
+👧|おねえさん|おねいさん|おねさん
+🏫|がっこう|がつこう|がこう
+🚲|じてんしゃ|じてんしや|じてんしょ
+🍁|もみじ|もみぢ|もみぎ
+🌰|どんぐり|とんぐり|どんくり
+📖|きょうしつ|きようしつ|きゅうしつ
+👑|おうさま|おおさま|おさま`).filter(x=>!'📖📮🧹'.includes(x[0]));
+
+// ----- 思考力 -----
+const seqShape=(cyc,hid)=>lv=>{const n=lv>2?4:lv>1?3:2,it=some(cyc,n),L=lv>2?9:n*2+R(1,n),miss=hid&&lv>1?R(n,L-1):L;const s=Array.from({length:L+1},(_,i)=>i===miss?'<i class="qq">？</i>':`<i>${it[i%n]}</i>`).join('');return ch('？に はいるのは どれ？',it[miss%n],[...it,...shuf(cyc)],'おなじ じゅんばんが くりかえして いるよ。',{v:`<div class="seq">${s}</div>`,n:Math.min(4,n+1),big:1})};
+const SQ=['🔴','🔵','🟡','🟢','🟣'],SS=()=>['まる','さんかく','しかく','ほし'].map((s,i)=>shp(s,['あか','あお','きいろ','みどり'][i]));
+const seqNum=big=>lv=>{let a=[],e;if(lv<3){const d=big?R(2,lv>1?25:9):R(1,lv>1?5:2),dn=lv>1&&R(0,1),s=dn?d*6+R(1,20):R(1,big?30:9);a=Array.from({length:6},(_,i)=>s+(dn?-1:1)*d*i);e=`${d}ずつ ${dn?'へって':'ふえて'} います。`}else if(R(0,1)){const s=R(1,3);a=Array.from({length:6},(_,i)=>s*2**i);e='前の数の2倍になっています。'}else{let x=R(1,5),d=R(1,3);a=[x];for(let i=0;i<5;i++)a.push(x+=d++);e='ふえる数が1ずつ大きくなっています。'}
+ const h=R(3,5);return num('□に 入る 数は？',a[h],e,{v:`<div class="nums">${a.map((x,i)=>`<i>${i===h?'□':x}</i>`).join('')}</div>`})};
+const rankQ=k=>lv=>{const n=lv>1?4:3,o=some(NAMES,n),T=pick(k?[['背が高い','いちばん背が高い','いちばん背が低い'],['足が速い','いちばん足が速い','いちばん足がおそい'],['年が上','いちばん年上','いちばん年下']]:[['せが たかい','いちばん せが たかい','いちばん せが ひくい'],['あしが はやい','いちばん あしが はやい','いちばん あしが おそい']]);
+ const c=shuf(o.slice(1).map((x,i)=>`${o[i]}さんは、${x}さんより ${T[0]}。`)),z=lv>2&&n===4?R(0,2):R(0,1);const a=z===0?o[0]:z===1?o[n-1]:o[1];
+ return ch(z===2?`上から 2番目は だれ？`:`${T[z+1]}のは だれ？`,a+'さん',o.map(x=>x+'さん'),`じゅんばんは、${o.join(' → ')}。`,{txt:c.join(''),slow:1})};
+const inferQ=k=>()=>{const n=some(NAMES,3),t=pick(k?[['犬','ねこ','うさぎ','かっている動物'],['サッカー','水泳','ピアノ','習い事'],['赤','青','黄','ぼうしの色']]:[['いぬ','ねこ','うさぎ','かっている どうぶつ'],['りんご','みかん','ぶどう','すきな くだもの']]),v=shuf(t.slice(0,3)),q=R(1,2);
+ const c=[`${n[0]}さんは「${v[1]}」でも「${v[2]}」でもありません。`,`${n[1]}さんは「${v[2]}」ではありません。`];return ch(`${n[q]}さんの ${t[3]}は？`,v[q],v,`${n[0]}さんが「${v[0]}」、${n[1]}さんが「${v[1]}」、${n[2]}さんが「${v[2]}」です。`,{txt:`3人の ${t[3]}は「${t[0]}」「${t[1]}」「${t[2]}」で、みんな ちがいます。${shuf(c).join('')}`,n:3,slow:1})};
+const balQ=lv=>{const [a,b,c]=some(['🍎','🍊','🍐','🍋','🍓'],3),x=R(2,4),y=R(2,lv>1?4:3);if(lv<2)return num(`${a} 1こは、${b} なんこ分？`,x,`${a}2こ＝${b}${x*2}こ だから、1こ分は ${b}${x}こ。`,{v:`<div class="bal">${a}${a} ＝ ${b.repeat(x*2)}</div>`,lab:['','こ']});return num(`${a} 1こは、${c} なんこ分？`,x*y,`${b}1こが ${c}${y}こ だから、${y}×${x}＝${x*y}。`,{v:`<div class="bal">${a} ＝ ${b.repeat(x)}<br>${b} ＝ ${c.repeat(y)}</div>`,lab:['','こ']})};
+const rot=c=>c.map(([x,y])=>[y,2-x]),nrm=c=>{const a=Math.min(...c.map(p=>p[0])),b=Math.min(...c.map(p=>p[1]));return c.map(([x,y])=>[x-a,y-b]).map(p=>p.join()).sort().join(';')};
+const rots=c=>{const o=[c];for(let i=0;i<3;i++)o.push(rot(o[i]));return o},cls=c=>rots(c).map(nrm).sort()[0];
+const poly=c=>svg(100,100,`<rect x="2" y="2" width="96" height="96" fill="#fff"/>`+c.map(([x,y])=>`<rect x="${11+x*26}" y="${11+y*26}" width="26" height="26" fill="#2aa7a1" stroke="#10243a" stroke-width="3"/>`).join(''),'shp');
+const rotQ=lv=>{const cells=[...Array(9)].map((_,i)=>[i%3,Math.floor(i/3)]);const mk=n=>{for(;;){const s=[pick(cells)];while(s.length<n){const a=pick(cells);if(!s.some(p=>p+''===a+'')&&s.some(p=>Math.abs(p[0]-a[0])+Math.abs(p[1]-a[1])===1))s.push(a)}return s}};let c,m;const n=lv>1?5:4;do{c=mk(n);m=c.map(([x,y])=>[2-x,y])}while(cls(c)===cls(m)||new Set(rots(c).map(nrm)).size<4);
+ const good=rots(c)[R(1,3)],bad=[pick(rots(m))],seen=new Set([cls(c),cls(m)]);while(bad.length<3){const d=mk(n);if(!seen.has(cls(d))){seen.add(cls(d));bad.push(d)}}return ch('左の図形を 回すと、ぴったり 重なるのは？<br><small>（うら返しは できません）</small>'.replace('左','上'),poly(good),bad.map(poly),'回しても形は変わりません。うら返した形は重なりません。',{v:poly(c),big:1,slow:1})};
+const cntSq=lv=>{const w=R(2,lv>1?3:2),h=lv>1?R(2,3):R(1,2);let t=0;for(let k=1;k<=Math.min(w,h);k++)t+=(w-k+1)*(h-k+1);return num('正方形は 全部で 何こ ある？',t,`小さい正方形${w*h}こ`+(t>w*h?`と、大きい正方形${t-w*h}こ`:'')+`で、${t}こ。`,{v:svg(w*50+6,h*50+6,Array.from({length:w*h},(_,i)=>`<rect x="${3+i%w*50}" y="${3+Math.floor(i/w)*50}" width="50" height="50" fill="#fff4c9" stroke="#10243a" stroke-width="4"/>`).join(''),'mid'),lab:['','こ']})};
+const puzQ=lv=>lv<2||R(0,1)?cntSq(lv):rotQ(lv);
+const mazeQ=add=>lv=>{const n=3+lv+add,N=n*n,open=Array.from({length:N},()=>[]),seen=new Set([0]),st=[0];while(st.length){const c=st[st.length-1],x=c%n,y=(c-x)/n,o=[[x-1,y],[x+1,y],[x,y-1],[x,y+1]].filter(([a,b])=>a>=0&&b>=0&&a<n&&b<n).map(([a,b])=>b*n+a).filter(z=>!seen.has(z));if(!o.length){st.pop();continue}const z=pick(o);open[c].push(z);open[z].push(c);seen.add(z);st.push(z)}return{t:'maze',n,open,q:'ゆびで なぞって ゴールまで いこう！',e:''}};
+const diffQ=lv=>{const n=lv>1?3:2,m=n*(lv>2?4:3),e=some(['🌸','🐶','🍎','⭐','🚗','🐟','🌙','🍓','🐰','🎈','☂️','🍩','🐤','🌳'],m+1),i=R(0,m-1),b=[...e.slice(0,m)];b[i]=e[m];return{t:'diff',cols:m/n,l:e.slice(0,m),r:b,a:i,q:'みぎと ひだりで ちがう ところは？',say:'みぎと ひだりで ちがう ところを、みぎの えから さがしてね',e:'ちがうのは ここだよ。'}};
+
+// ----- 算数 -----
+const jm=(h,m)=>`${h}時${m?m+'分':''}`,fun=m=>m+('2579'.includes(String(m).slice(-1))?'ふん':'ぷん'),km=(h,m)=>(`${h}じ `+(m===30?'はん':m?fun(m):'')).trim();
+const clockQ=(st,k)=>lv=>{const h=R(1,12),m=st===30?(lv>1?pick([0,30]):0):st===5&&lv<3?R(0,11)*5:st===60?0:R(0,59),f=k?jm:km,o=[];for(let i=0;i<12;i++)o.push(f(R(1,12),st===60?0:st===30?pick([0,30]):(m+pick([0,5,10,30,55]))%60));return ch(k?'何時何分ですか。':st>=30?'なんじ ですか？':'なんじ なんぷん？',f(h,m),[f(h%12+1,m),...o],`みじかい はりは ${h}${m?'と つぎの すうじの あいだ':''}、ながい はりは ${m?fun(m)+'の ところ':'12'}を さしているよ。`,{v:clock(h,m)})};
+const wrap=(t,a,e,u,o)=>num(t,a,e,{lab:['',u],slow:1,...o});
+const story=(add,max)=>lv=>{const u=pick([['りんご','こ'],['いろがみ','まい'],['えんぴつ','本'],['あめ','こ']]),n=pick(NAMES);if(add){const a=R(2,max-2),b=R(1,max-a);return wrap(`${n}さんは ${u[0]}を ${a}${u[1]} もっています。${b}${u[1]} もらいました。ぜんぶで なん${u[1]}に なりましたか。`,a+b,`${a}＋${b}＝${a+b}`,u[1])}const a=R(4,max),b=R(1,a-1);return wrap(R(0,1)?`${u[0]}が ${a}${u[1]} あります。${b}${u[1]} つかいました。のこりは なん${u[1]}ですか。`:`あかい ${u[0]}が ${a}${u[1]}、あおい ${u[0]}が ${b}${u[1]} あります。ちがいは なん${u[1]}ですか。`,a-b,`${a}－${b}＝${a-b}`,u[1])};
+const op=(a,s,b,r,e)=>num(`${a} ${s} ${b} ＝ ？`,r,e||`${a} ${s} ${b} ＝ ${r}`,{calc:1});
+const F={
+ ncount:lv=>{const n=R(1,lv>2?10:lv>1?8:5);return chn('いくつ あるかな？',n,`${n}こ あるよ。`,{v:row(pick(EMO),n),min:1,n:lv>1?4:3,big:1})},
+ ncount20:lv=>{const n=R(8,lv>1?20:14);return chn('いくつ あるかな？',n,`${n}こ あるよ。`,{v:row(pick(EMO),n),min:1,big:1})},
+ ncmp:lv=>{const a=R(1,lv>1?9:6);let b;do b=R(1,lv>1?10:6);while(b===a||(lv<2&&Math.abs(a-b)<2));const m=R(0,1),e=pick(EMO);const A=row(e,Math.max(a,b)),B=row(e,Math.min(a,b));return ch(m?'おおいのは どっち？':'すくないのは どっち？',m?A:B,[m?B:A],`${Math.max(a,b)}こと ${Math.min(a,b)}こだよ。`,{n:2,big:1})},
+ nread:lv=>{const n=R(1,lv>1?10:5);return chn(`「${NW[n]}」の すうじは どれ？`,n,`「${NW[n]}」は ${n}。`,{v:lv<3?row('🔵',n):'',min:1,n:lv>1?4:3,big:1})},
+ nadd:lv=>{const m=lv>2?8:5,a=R(1,m-1),b=R(1,m-a),e=pick(EMO);return chn('あわせると いくつ？',a+b,`${a}と ${b}で ${a+b}。`,{v:`<div class="addp">${row(e,a)}<b>と</b>${row(e,b)}</div>`,min:1,n:3,big:1})},
+ nfind:lv=>{const x=pick([...H1+H2].filter(c=>LIKE[c]&&c!=='せ'));return ch(`「${x}」は どこ？`,x,[...(lv>1?LIKE[x]:''),...shuf([...H1])],`「${x}」は これだよ。`,{v:`<div class="wd">${x}</div>`,n:lv>2?6:lv>1?5:4,big:1,say:`おなじ もじを さがしてね。${x}`})},
+ nname:(lv,p)=>{const s=[...p.nk],i=R(0,s.length-1);return ch('○に はいる もじは？',s[i],[...(lv>1?LIKE[s[i]]||'':''),...shuf([...H1])],`「${p.nk}」だね。`,{v:`<div class="wd">${s.map((c,k)=>k===i?'○':c).join('')}</div>`,n:lv>1?4:3,big:1,say:'なまえの もじが かくれて いるよ。どれかな？'})},
+ nshape:lv=>{const s=some(Object.keys(SH),lv>1?4:3),c=lv>2?pick(Object.keys(COL)):0;return ch(`「${s[0]}」は どれ？`,shp(s[0],c||'あか'),s.slice(1).map(x=>shp(x,c||pick(['あお','きいろ','みどり']))),`これが ${s[0]}だよ。`,{big:1})},
+ ncolor:lv=>{const c=some(Object.keys(COL),lv>1?4:3),s=pick(['まる','ほし','ハート']);return ch(`「${c[0]}」は どれ？`,shp(s,c[0]),c.slice(1).map(x=>shp(s,x)),`これが ${c[0]}だよ。`,{big:1})},
+ nsize:lv=>{const m=R(0,1),k=lv>1?[1,.75,.5]:[1,.45],s=pick(['まる','ほし','しかく']),c=pick(['あか','あお','みどり']),o=k.map(x=>shp(s,c,x)),a=m?o[0]:o[o.length-1];return ch(`いちばん ${m?'おおきい':'ちいさい'}のは どれ？`,a,o,'おおきさを くらべてみよう。',{big:1})},
+ npos:lv=>{const v=R(0,1)||lv<2,e=some(['🐶','🐱','🐰','🐻','🐸'],3),q=v?pick(['うえ','した','まんなか']):pick(['みぎ','ひだり','まんなか']),i=q==='まんなか'?1:(q==='うえ'||q==='ひだり')?0:2;return ch(`${q}に いるのは だれ？`,e[i],e,`${q}は これだよ。`,{v:`<div class="${v?'col':'seq'}">${e.map(x=>`<i>${x}</i>`).join('')}</div>`,n:3,big:1})},
+ norder:lv=>{const n=lv>1?5:4,e=some(['🐶','🐱','🐰','🐻','🐸','🐷','🐵'],n),l=lv<3||R(0,1),i=R(0,n-1);return ch(`${l?'ひだり':'みぎ'}から ${i+1}ばんめは だれ？`,l?e[i]:e[n-1-i],e,`${l?'ひだり':'みぎ'}から かぞえてみよう。`,{v:`<div class="seq">${e.map(x=>`<i>${x}</i>`).join('')}</div>`,big:1})},
+ oadd:lv=>{const m=lv>1?10:6,a=R(1,m-1),b=R(1,m-a);return chn(`${a} ＋ ${b} は？`,a+b,`${a}と ${b}で ${a+b}。`,{v:lv<3?`<div class="addp">${row('🍎',a)}<b>と</b>${row('🍎',b)}</div>`:'',big:1})},
+ osub:lv=>{const a=R(3,lv>1?10:6),b=R(1,a-1);return chn(`${a}この うち ${b}こ たべたら、のこりは？`,a-b,`${a}から ${b}を とると ${a-b}。`,{v:lv<3?row('🍩',a):'',big:1})},
+ onum:lv=>{const s=new Set();while(s.size<(lv>1?4:3))s.add(R(1,lv>1?20:10));const a=[...s],m=R(0,1),x=(m?Math.max:Math.min)(...a);return ch(`いちばん ${m?'おおきい':'ちいさい'} かずは？`,String(x),a.map(String),`いちばん ${m?'おおきい':'ちいさい'}のは ${x}。`,{big:1})},
+ ohira:lv=>{const L=W('がっこう:🏫 ぎゅうにゅう:🥛 ぶどう:🍇 ばなな:🍌 ぞう:🐘 ぱんだ:🐼 ぴあの:🎹 でんしゃ:🚃 ごりら:🦍 ぺんぎん:🐧 ぼうし:🧢 ぶた:🐷 どんぐり:🌰 ばす:🚌 ぱん:🍞 ざりがに:🦞 げた:👡').filter(x=>x[0]!=='げた');const [w,e]=pick(L),x=w[0];return ch('さいしょの もじは？',x,shuf([...HD]),`「${w}」の「${x}」。`,{v:`<div class="emo">${e}</div><div class="wd">○${w.slice(1)}</div>`,big:1,say:`${w}。さいしょの もじは？`})},
+ shiri:lv=>{const last=w=>w.slice(-1);let a,c;do{a=pick(PIC);c=PIC.filter(x=>x[0][0]===last(a[0])&&x!==a)}while(!c.length);const b=pick(c);return ch(`しりとり「${a[0]}」の つぎは？`,b[0],shuf(PIC.filter(x=>x[0][0]!==last(a[0]))).map(x=>x[0]),`「${last(a[0])}」から はじまる ことばだよ。`,{v:`<div class="emo">${a[1]}</div>`})},
+ kata:lv=>{const [w,e]=pick(KPIC),i=lv>1?R(0,w.length-1):0,x=w[i];if(x==='ー')return F.kata(1);return ch('○に 入る カタカナは？',x,shuf([...'アイウオカキケコサシスソタツテトナネノハホマメヤラリルレロワンバパドボ'].filter(c=>c!==x)),`「${w}」だよ。`,{v:`<div class="emo">${e}</div><div class="wd">${[...w].map((c,k)=>k===i?'○':c).join('')}</div>`,big:1,say:w})},
+ kataw:lv=>{const [w,e]=pick(KPIC),r={ソ:'ン',ン:'ソ',シ:'ツ',ツ:'シ',ク:'ワ',ト:'イ',ナ:'メ',マ:'ア',コ:'ユ',ル:'レ',カ:'ヤ',バ:'ベ',パ:'バ',ピ:'ビ',ス:'ヌ',ボ:'ホ',ロ:'コ',ラ:'ウ',ア:'マ',ー:'一',メ:'ナ',タ:'ク',ギ:'キ',リ:'ソ',ズ:'ヌ',イ:'ト',レ:'ル'},o=[];[...w].forEach((c,i)=>{if(r[c]&&c!=='ー')o.push(w.slice(0,i)+r[c]+w.slice(i+1))});const wr=[...new Set(o)].filter(x=>x!==w);return ch('正しい 書き方は どれ？',w,wr.length?wr:['バナン'],`「${w}」が 正しいよ。`,{v:`<div class="emo">${e}</div>`,n:3})},
+ aten:lv=>{const n=lv>1?10:R(5,8),a=R(1,n-1);return num(`${n}は ${a}と いくつ？`,n-a,`${a}と ${n-a}で ${n}。`,{v:lv<3?row('🟠',a)+row('⚪',n-a).replace(/⚪/g,'❔'):''})},
+ a10:lv=>{if(R(0,1))return F.onum(1);const n=R(1,9),u=R(0,1);return num(`${n}より 1 ${u?'おおきい':'ちいさい'} かずは？`,u?n+1:n-1,`1 ${u?'ふえる':'へる'}と ${u?n+1:n-1}。`)},
+ aadd:lv=>{const m=lv>1?10:7,a=R(1,m-1),b=R(lv>2?1:1,m-a);return op(a,'＋',b,a+b)},
+ asub:lv=>{const a=R(3,lv>1?10:7),b=R(1,a);return op(a,'－',b,a-b)},
+ a20:lv=>{const o=R(1,9);if(lv<2)return num('10と いくつで いくつ？'.replace('いくつで',o+'で'),10+o,`10と ${o}で ${10+o}。`);if(lv<3)return R(0,1)?op(10,'＋',o,10+o):op(10+o,'－',o,10);const a=R(1,o);return R(0,1)?op(10+o,'－',a,10+o-a):op(10+a,'＋',R(1,9-a||1),0).a&&(()=>{const b=R(0,9-a);return op(10+a,'＋',b,10+a+b)})()},
+ athree:lv=>{const a=R(1,5),b=R(1,4);if(lv<2){const c=R(1,3);return op(`${a} ＋ ${b}`,'＋',c,a+b+c)}if(lv<3){const c=R(1,a+b);return op(`${a} ＋ ${b}`,'－',c,a+b-c)}const s=R(6,10),x=R(1,3),y=R(1,s-x);return op(`${s} － ${x}`,'－',y,s-x-y)},
+ aaddc:lv=>{let a=R(lv>1?3:8,9),b=R(11-a,9);if(lv>2&&R(0,1))[a,b]=[b,a];const k=10-a;return op(a,'＋',b,a+b,`${b}を ${k}と ${b-k}に わけるよ。${a}＋${k}＝10、10と ${b-k}で ${a+b}。`)},
+ asubb:lv=>{const b=R(lv>1?2:8,9),a=R(11,Math.min(18,b+9)),o=a-10;if(o>=b)return F.asubb(lv);return op(a,'－',b,a-b,`10から ${b}を ひいて ${10-b}。${10-b}と ${o}で ${a-b}。`)},
+ alen:lv=>{const k=some([2,3,4,5,6,7,8],lv>1?4:3),c=['あか','あお','みどり','オレンジ'],m=R(0,1),x=(m?Math.max:Math.min)(...k);return ch(`いちばん ${m?'ながい':'みじかい'} テープは どれ？`,c[k.indexOf(x)],c.slice(0,k.length),`ますの かずを かぞえると ${x}こ分。`,{v:svg(330,k.length*46,k.map((n,i)=>Array.from({length:n},(_,j)=>`<rect x="${4+(lv>1?i*12:0)+j*34}" y="${6+i*46}" width="34" height="32" fill="${COL[c[i]]}" stroke="#10243a" stroke-width="2"/>`).join('')).join(''),'wide')})},
+ ashape:lv=>{const L=[['🎲','はこの かたち'],['📦','はこの かたち'],['⚽','ボールの かたち'],['🏀','ボールの かたち'],['🥫','つつの かたち'],['🔋','つつの かたち']];if(lv<2){const x=pick(L);return ch('どの かたちの なかま？',x[1],['はこの かたち','ボールの かたち','つつの かたち'],`${x[1]}だよ。`,{v:`<div class="emo">${x[0]}</div>`})}return ch(...pick([['どこに おいても よく ころがるのは？','ボールの かたち'],['ぜんぶ たいらで、ころがらないのは？','はこの かたち'],['たてると つめて、ねかせると ころがるのは？','つつの かたち']]),['はこの かたち','ボールの かたち','つつの かたち'],'みの まわりの ものを おもいだそう。')},
+ a100:lv=>{const t=R(2,9),o=R(0,9),n=t*10+o;return pick([()=>num(`10が ${t}こと 1が ${o}こで いくつ？`,n,`${t*10}と ${o}で ${n}。`),()=>op(t*10,'＋',10*R(0,1)+o,0).a&&op(t*10,'＋',o,n),()=>num(`${n}より 1 おおきい かずは？`,n+1,`${n}の つぎは ${n+1}。`)])()},
+ aread:readS,ahawo:lv=>{const [s,c]=pick(HAWO);return ch('○に 入る 字は どれ？',c,['は','を','へ',{は:'わ',を:'お',へ:'え'}[c]],`「${s.replace('○',c)}」`,{txt:s,big:1,key:s})},
+ asmall:lv=>{const x=pick(SMALL);return ch('正しい 書き方は どれ？',x[1],x.slice(2),`「${x[1]}」が 正しいよ。`,{v:`<div class="emo">${x[0]}</div>`,n:3,key:x[1]})},
+ // 2年
+ baddh:lv=>{const a=R(12,lv>1?89:60),b=R(11,lv>1?99:35);return op(a,'＋',b,a+b,`一のくらいから 計算します。${a}＋${b}＝${a+b}`)},
+ bsubh:lv=>{const a=lv>2?R(101,180):R(40,99),b=R(11,Math.min(99,a-5));return op(a,'－',b,a-b,`一のくらいから 計算します。${a}－${b}＝${a-b}`)},
+ bbig:lv=>{const h=R(1,9),t=R(0,9),o=R(0,9),n=h*100+t*10+o;return R(0,1)?num(`100を ${h}こ、10を ${t}こ、1を ${o}こ あわせた 数は？`,n,`${h*100}と${t*10}と${o}で ${n}`):num(`${h*100}は 10を 何こ あつめた 数？`,h*10,`100は 10が 10こ。${h*10}こです。`,{lab:['','こ']})},
+ kasa:lv=>{const a=R(1,9),b=R(1,9);return pick(lv<2?[()=>num('1Lは 何dL？',10,'1L＝10dL',{lab:['','dL']}),()=>num(`${a}Lは 何dL？`,a*10,`1L＝10dL だから ${a*10}dL`,{lab:['','dL']})]:[()=>num(`${a}L${b}dLは 何dL？`,a*10+b,`${a}L＝${a*10}dL。あわせて ${a*10+b}dL`,{lab:['','dL']}),()=>num(`${b}dLは 何mL？`,b*100,`1dL＝100mL`,{lab:['','mL']}),()=>{const x=R(1,4),y=R(1,5),z=R(1,4),w=R(1,9-y);return num(`${x}L${y}dL ＋ ${z}L${w}dL は？`,[x+z,y+w],'LはL、dLはdLどうし たします。',{lab:['','L','dL']})}])()},
+ btime:lv=>{const h=R(1,10);if(lv<2)return pick([()=>num('1時間は 何分？',60,'1時間＝60分',{lab:['','分']}),()=>num('1日は 何時間？',24,'1日＝24時間',{lab:['','時間']}),()=>num(`午前${h}時から 午前${h+1}時までは 何分？`,60,'1時間＝60分',{lab:['','分']})])();const m=R(1,6)*5,d=R(1,5)*5;return num(`${jm(h,m)}の ${d}分後は？`,[h,m+d],`${m}＋${d}＝${m+d}`,{v:clock(h,m),lab:['','時','分']})},
+ blen:lv=>{const a=R(1,12),b=R(1,9);return lv<2?num(`${a}cmは 何mm？`,a*10,'1cm＝10mm',{lab:['','mm']}):R(0,1)?num(`${a}cm${b}mmは 何mm？`,a*10+b,`${a*10}mmと${b}mm`,{lab:['','mm']}):num(`${a*10+b}mmは 何cm何mm？`,[a,b],`10mm＝1cm`,{lab:['','cm','mm']})},
+ bmul:(L=>lv=>{const a=pick(L),b=R(lv>1?2:1,9);return op(a,'×',b,a*b,`${a}のだん。${a}×${b}＝${a*b}`)})([2,3,4,5]),bmul2:lv=>{const a=pick([6,7,8,9]),b=R(lv>1?3:1,9);return op(a,'×',b,a*b,`${a}×${b}＝${b}×${a}＝${a*b}`)},
+ bshape:lv=>ch(...pick([['3本の 直線で かこまれた 形は？','三角形',['四角形','円','正方形']],['4本の 直線で かこまれた 形は？','四角形',['三角形','円','直角三角形']],['かどが みんな 直角で、辺の 長さも みんな 同じ 四角形は？','正方形',['長方形','三角形','直角三角形']],['かどが みんな 直角で、むかいあう辺の長さが同じ 四角形は？（正方形は のぞく）','長方形',['三角形','直角三角形','円']],['直角の かどが ある 三角形は？','直角三角形',['正方形','長方形','四角形']]]),'辺と かどに 注目しよう。'),
+ bfrac:lv=>{const d=pick([2,4,8,3]);return ch('色を ぬった ところは、もとの 大きさの？',frac(1,d),[2,3,4,8,5].filter(x=>x!==d).map(x=>frac(1,x)),`同じ 大きさに ${d}つに 分けた 1つ分。`,{v:bar(1,d),big:1})},
+ bword:lv=>{if(lv<3)return story(R(0,1),lv>1?60:30)(lv);const a=R(2,6),b=R(3,9);return wrap(`1ふくろに あめが ${a}こずつ 入っています。${b}ふくろでは 何こですか。`,a*b,`${a}×${b}＝${a*b}`,'こ')},
+ // 3年
+ cmul:lv=>{const a=R(2,9),b=R(2,9);return lv<2?op(a,'×',b,a*b):lv<3?(R(0,1)?op(a,'×',10,a*10):op(a,'×',0,0,'どんな数に0をかけても0。')):num(`${a} × □ ＝ ${a*b}　□は？`,b,`${a}のだんで さがすと ${a}×${b}＝${a*b}`)},
+ cdiv:lv=>{const a=R(2,9),b=R(lv>1?2:1,9);return op(a*b,'÷',a,b,`${a}×${b}＝${a*b} だから ${b}`)},
+ cdivr:lv=>{const d=R(2,lv>1?9:5),q=R(1,lv>1?9:6),r=R(1,d-1);return num(`${d*q+r} ÷ ${d} ＝ ？`,[q,r],`${d}×${q}＝${d*q}、${d*q+r}－${d*q}＝${r}`,{lab:['','あまり',''],calc:1})},
+ ctime:lv=>{if(lv<2)return pick([()=>num('1分は 何秒？',60,'1分＝60秒',{lab:['','秒']}),()=>{const s=R(61,99);return num(`${s}秒は 何分何秒？`,[1,s-60],`${s}－60＝${s-60}`,{lab:['','分','秒']})}])();const h=R(1,9),m=R(4,11)*5,d=R(13-m/5,11)*5,t=m+d;return lv<3?num(`${jm(h,m)}から ${d}分後の 時こくは？`,[h+Math.floor(t/60),t%60],`${m}＋${d}＝${t}分。60分で1時間くり上がります。`,{lab:['','時','分'],v:clock(h,m)}):num(`${jm(h,m)}から ${jm(h+Math.floor(t/60),t%60)}までは 何分？`,d,`${h+1}時まで ${60-m}分、そこから ${t-60}分。`,{lab:['','分']})},
+ caddsub:lv=>{const x=lv>2?R(1000,5000):R(120,600),y=R(110,lv>1?x>1000?4000:390:300);if(R(0,1))return op(x,'＋',y,x+y);const a=Math.max(x,y)+R(20,90),b=Math.min(x,y);return op(a,'－',b,a-b)},
+ clen:lv=>{const k=R(1,9),m=R(1,9)*100+(lv>1?R(0,9)*10:0);return lv<2?num(`${k}kmは 何m？`,k*1000,'1km＝1000m',{lab:['','m']}):R(0,1)?num(`${k}km${m}mは 何m？`,k*1000+m,`${k*1000}m＋${m}m`,{lab:['','m']}):num(`${k*1000+m}mは 何km何m？`,[k,m],'1000mで 1km',{lab:['','km','m']})},
+ cbig:lv=>{const a=R(1,9),b=R(1,9),c=R(1,9);return pick([()=>num(`一万を ${a}こ、千を ${b}こ、百を ${c}こ あわせた 数は？`,a*10000+b*1000+c*100,`${a}万${b*1000+c*100}`),()=>num(`${a*10+b}を 10倍した 数は？`,(a*10+b)*10,'10倍すると 右に0が1つ つきます。'),()=>num(`${(a*10+b)*100}を 10で わった 数は？`,(a*10+b)*10,'10でわると 0が1つ とれます。'),()=>num(`${a}000は 100を 何こ 集めた 数？`,a*10,`1000は 100が10こ。`,{lab:['','こ']})])()},
+ cmulh:lv=>{const a=lv>2?R(101,399):R(12,lv>1?99:43),b=R(2,lv>1?9:3);return op(a,'×',b,a*b,`位ごとに 分けて 計算します。${a}×${b}＝${a*b}`)},
+ cmulh2:lv=>{const a=R(12,lv>1?79:30),b=lv<2?R(1,9)*10:R(11,lv>2?59:25);return op(a,'×',b,a*b)},
+ ccirc:lv=>{const r=R(2,12);return pick([()=>num(`半径が ${r}cmの 円の 直径は？`,r*2,'直径は 半径の2倍。',{lab:['','cm']}),()=>num(`直径が ${r*2}cmの 円の 半径は？`,r,'半径は 直径の半分。',{lab:['','cm']}),...(lv>1?[()=>num(`直径 ${r}cmの ボールが 3こ、すきまなく 1列に 入る 箱の 長さは？`,r*3,`${r}×3＝${r*3}`,{lab:['','cm']}),()=>ch('球を どこで 切っても、切り口の 形は？','円',['正方形','三角形','長方形'],'球の切り口は いつも円です。')]:[])])()},
+ cdec:lv=>{const a=R(1,49),b=R(1,49),f=n=>(n/10).toString();if(lv<2)return num(`0.1を ${a+1}こ 集めた 数は？`,f(a+1),`0.1が10こで 1。`,{dot:1});if(R(0,1))return num(`${f(a)} ＋ ${f(b)} ＝ ？`,f(a+b),`0.1が ${a}＋${b}＝${a+b}こ分。`,{dot:1,calc:1});const x=Math.max(a,b)+1,y=Math.min(a,b);return num(`${f(x)} － ${f(y)} ＝ ？`,f(x-y),`0.1が ${x}－${y}＝${x-y}こ分。`,{dot:1,calc:1})},
+ cwt:lv=>{const k=R(1,9),g=R(1,9)*100+(lv>1?R(0,9)*10:0);return pick(lv<2?[()=>num(`${k}kgは 何g？`,k*1000,'1kg＝1000g',{lab:['','g']}),()=>num(`${k}000gは 何kg？`,k,'1000g＝1kg',{lab:['','kg']})]:[()=>num(`${k}kg${g}gは 何g？`,k*1000+g,`${k*1000}g＋${g}g`,{lab:['','g']}),()=>num(`${k*1000+g}gは 何kg何g？`,[k,g],'1000gで 1kg',{lab:['','kg','g']}),()=>wrap(`${g}gの かごに、みかんを 入れて はかると ${k*1000+g}gでした。みかんの 重さは 何gですか。`,k*1000,`${k*1000+g}－${g}＝${k*1000}`,'g'),()=>num('1tは 何kg？',1000,'1t＝1000kg',{lab:['','kg']})])()},
+ cfrac:lv=>{const d=R(4,9);if(lv<2){const n=R(1,d-1);return ch('色を ぬった ところは 何分の何？',frac(n,d),[frac(d-n===n?n+1:d-n,d),frac(n,d+1),frac(d,n)],`${d}等分した ${n}こ分。`,{v:bar(n,d),big:1})}const a=R(1,d-2),b=R(1,d-1-a);if(R(0,1))return ch(`${frac(a,d)} ＋ ${frac(b,d)} ＝ ？`,frac(a+b,d),[frac(a+b,d*2),frac(a+b+1,d),frac(Math.abs(a-b)||a+b-1,d)],`分母はそのまま、分子を たします。`,{big:1});return ch(`${frac(a+b,d)} － ${frac(b,d)} ＝ ？`,frac(a,d),[frac(a+1,d),frac(a+b+b,d),frac(a,d+1)],'分母はそのまま、分子を ひきます。',{big:1})},
+ cbox:lv=>{const a=R(3,30),b=R(3,30);return lv<2?num(`□ ＋ ${a} ＝ ${a+b}　□は？`,b,`${a+b}－${a}＝${b}`):R(0,1)?num(`□ － ${a} ＝ ${b}　□は？`,a+b,`${b}＋${a}＝${a+b}`):(()=>{const x=R(2,9),y=R(2,9);return num(`□ × ${x} ＝ ${x*y}　□は？`,y,`${x*y}÷${x}＝${y}`)})()},
+ ctri:lv=>ch(...pick([['2つの 辺の 長さが 等しい 三角形は？','二等辺三角形',['正三角形','直角三角形','長方形']],['3つの 辺の 長さが みんな 等しい 三角形は？','正三角形',['二等辺三角形','直角三角形','正方形']],['3つの 角の 大きさが みんな 等しい 三角形は？','正三角形',['二等辺三角形','直角三角形','円']],['辺の 長さが 5cm、5cm、3cmの 三角形は？','二等辺三角形',['正三角形','直角三角形','正方形']],['辺の 長さが 4cm、4cm、4cmの 三角形は？','正三角形',['二等辺三角形','直角三角形','長方形']]]),'辺の長さをくらべましょう。'),
+ cgraph:lv=>{const L=some(['りんご','みかん','ぶどう','もも','いちご'],4),s=lv>1?pick([2,5]):1;const h=new Set();while(h.size<4)h.add(R(1,8));const v=[...h].map(x=>x*s),i=R(0,3),j=(i+R(1,3))%4,mx=8*s;const V=svg(320,200,Array.from({length:9},(_,k)=>`<line x1="34" x2="316" y1="${170-k*19}" y2="${170-k*19}" stroke="#9db2c4"/><text x="28" y="${175-k*19}" font-size="13" text-anchor="end" fill="#10243a">${k*s}</text>`).join('')+v.map((x,k)=>`<rect x="${48+k*68}" y="${170-x/mx*152}" width="42" height="${x/mx*152}" fill="#2aa7a1"/><text x="${69+k*68}" y="190" font-size="14" text-anchor="middle" fill="#10243a">${L[k]}</text>`).join(''),'wide');return lv<3?num(`${L[i]}が すきな人は 何人？`,v[i],`1めもりは ${s}人です。`,{v:V,lab:['','人']}):num(`${L[i]}と ${L[j]}の ちがいは 何人？`,Math.abs(v[i]-v[j]),`${Math.max(v[i],v[j])}－${Math.min(v[i],v[j])}`,{v:V,lab:['','人'],slow:1})},
+ cword:lv=>{const a=R(2,9),b=R(3,9),n=pick(NAMES);return pick(lv<2?[()=>wrap(`${a*b}この あめを ${a}人で 同じ数ずつ 分けます。1人分は 何こですか。`,b,`${a*b}÷${a}＝${b}`,'こ'),()=>wrap(`1箱に ${a}こ入りの クッキーを ${b}箱 買いました。全部で 何こですか。`,a*b,`${a}×${b}＝${a*b}`,'こ')]:[()=>wrap(`赤い テープは ${a}m、青い テープは ${a*b}mです。青は 赤の 何倍ですか。`,b,`${a*b}÷${a}＝${b}`,'倍'),()=>{const p=R(3,9)*10,k=R(2,5);return wrap(`1こ ${p}円の おかしを ${k}こ 買って、500円を 出しました。おつりは 何円ですか。`,500-p*k,`${p}×${k}＝${p*k}、500－${p*k}＝${500-p*k}`,'円')},()=>{const t=R(120,400),u=R(40,110);return wrap(`${n}さんは ${t}ページの 本を、きのうまでに ${u}ページ 読みました。のこりは 何ページですか。`,t-u,`${t}－${u}＝${t-u}`,'ページ')}])()},
+ // 4年
+ dbig:lv=>{const a=R(1,9);return pick([()=>num(`${a}億は 1000万を 何こ 集めた 数？`,a*10,'1億は 1000万が10こ。',{lab:['','こ']}),()=>ch('1兆は 1億の 何倍？','10000倍',['10倍','100倍','1000倍'],'億→十億→百億→千億→兆'),()=>num(`${a*10}万を 100倍すると 何万？`,a*1000,'100倍は 0が2つ。',{lab:['','万']})])()},
+ ddiv:lv=>{const d=R(2,9),q=lv>2?R(101,199):R(12,lv>1?48:24);return lv<2?op(d*q,'÷',d,q):(()=>{const r=R(0,d-1);return num(`${d*q+r} ÷ ${d} ＝ ？`,[q,r],`${d}×${q}＝${d*q}。あまりがないときは 0。`,{lab:['','あまり',''],calc:1})})()},
+ ddiv2:lv=>{const d=R(12,lv>1?45:25),q=R(2,lv>2?25:9);return op(d*q,'÷',d,q,`${d}×${q}＝${d*q}`)},
+ dang:lv=>{const a=R(2,16)*10;return lv<2?ch('1直角は 何度？','90度',['45度','180度','360度'],'1直角＝90度',{}):R(0,1)?num(`一直線の 角を 2つに 分けました。片方が ${a}度なら、もう一方は？`,180-a,`180－${a}＝${180-a}`,{lab:['','度']}):num(`一回りの 角から ${a}度を のぞくと 何度？`,360-a,`360－${a}`,{lab:['','度']})},
+ dround:lv=>{const p=lv>1?1000:100,n=R(p*2,p*95);return num(`${n}を 四捨五入して、${p===100?'百':'千'}の位までの がい数に すると？`,Math.round(n/p)*p,`${p===100?'十':'百'}の位の数字を 見ます。`)},
+ dcalc:lv=>{const a=R(2,20),b=R(2,9),c=R(2,9);return R(0,1)?num(`${a} ＋ ${b} × ${c} ＝ ？`,a+b*c,`かけ算が先。${b}×${c}＝${b*c}`,{calc:1}):num(`（${a} ＋ ${b}） × ${c} ＝ ？`,(a+b)*c,`（ ）の中が先。${a+b}×${c}`,{calc:1})},
+ darea:lv=>{const a=R(3,12),b=R(3,12);return lv<3?num(`たて ${a}cm、横 ${b}cmの 長方形の 面積は？`,a*b,`${a}×${b}`,{lab:['','cm²']}):num(`面積が ${a*b}cm²、たてが ${a}cmの 長方形の 横は？`,b,`${a*b}÷${a}`,{lab:['','cm']})},
+ ddec:lv=>{const a=R(11,99),b=R(2,9),v=a*b;return num(`${a/10} × ${b} ＝ ？`,String(v/10),`${a}×${b}＝${v}。小数点を1つ左へ。`,{dot:1,calc:1})},
+ dfrac:lv=>{const d=R(3,8),w=R(1,4),n=R(1,d-1);return R(0,1)?ch(`${w}と${frac(n,d)}を 仮分数に すると？`,frac(w*d+n,d),[frac(w+n,d),frac(w*d,d),frac(w*n+d,d)],`${d}×${w}＋${n}＝${w*d+n}`,{big:1}):ch(`${frac(n+d-1,d)} ＋ ${frac(1,d)} ＝ ？`,frac(n+d,d),[frac(n+d,d*2),frac(n+d+1,d),frac(n+d-1,d)],'分子どうしを たします。',{big:1})}
 };
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('link').textContent);$('copy').textContent='コピーしました'}catch{$('copy').textContent='リンクを長押ししてコピーしてください'}};
-addEventListener('hashchange',()=>location.reload());
-if(api)$('conn').textContent='記録につないでいます…';
-draw();poll();setInterval(poll,5000);
+// ----- 単元の一覧  [番号, 学年, 教科, 名前, 標準の月, 問題] 学年は 年中=-1 年長=0 -----
+const U=[
+['n1',-1,'m','かぞえる（1〜10）',4,F.ncount],['n2',-1,'m','おおい・すくない',5,F.ncmp],['n3',-1,'m','すうじを よむ',6,F.nread],['n4',-1,'m','20までの かず',1,F.ncount20],['n5',-1,'m','えで たしざん',11,F.nadd],
+['n6',-1,'k','ひらがな（あ〜の）',6,letterQ(H1)],['n7',-1,'k','ひらがな（は〜ん）',10,letterQ(H2.replace(/[をん]/g,''))],['n8',-1,'k','もじさがし',8,F.nfind],['n9',-1,'k','なまえの もじ',9,F.nname],
+['n10',-1,'t','いろ',4,F.ncolor],['n11',-1,'t','かたち',5,F.nshape],['n12',-1,'t','おおきさ',6,F.nsize],['n13',-1,'t','なかまわけ',6,groupPic],['n14',-1,'t','いち（うえ・した・みぎ・ひだり）',9,F.npos],['n15',-1,'t','じゅんばん',10,F.norder],['n16',-1,'t','きそくせい',9,seqShape(SQ)],['n17',-1,'t','まちがいさがし',10,diffQ],['n18',-1,'t','めいろ',11,mazeQ(0)],
+['o1',0,'m','20までの かず',4,F.ncount20],['o2',0,'m','かずの おおきさ',5,F.onum],['o3',0,'m','たしざん（10まで）',9,F.oadd],['o4',0,'m','ひきざん（10まで）',11,F.osub],['o5',0,'m','とけい（なんじ）',1,clockQ(60)],
+['o6',0,'k','「゛」「゜」の つく もじ',5,F.ohira],['o7',0,'k','しりとり',6,F.shiri],['o8',0,'k','カタカナ',11,F.kata],
+['o9',0,'t','なかまはずれ',4,groupPic],['o10',0,'t','きそくせい',5,seqShape(SS(),1)],['o11',0,'t','まちがいさがし',7,diffQ],['o12',0,'t','なんばんめ',9,F.norder],['o13',0,'t','めいろ',6,mazeQ(1)],['o14',0,'t','せいくらべ',1,rankQ(0)],
+['a1',1,'m','10までの かず',4,F.a10],['a2',1,'m','いくつと いくつ',5,F.aten],['a3',1,'m','たしざん（10まで）',6,F.aadd],['a4',1,'m','ひきざん（10まで）',7,F.asub],['a5',1,'m','とけい（なんじ・はん）',7,clockQ(30)],['a6',1,'m','20までの かず',9,F.a20],['a7',1,'m','ながさくらべ',9,F.alen],['a8',1,'m','3つの かずの けいさん',10,F.athree],['a9',1,'m','くりあがりの たしざん',10,F.aaddc],['a10',1,'m','かたち',11,F.ashape],['a11',1,'m','くりさがりの ひきざん',11,F.asubb],['a12',1,'m','ぶんしょうだい',12,lv=>story(R(0,1),lv>1?18:10)(lv)],['a13',1,'m','100までの かず',1,F.a100],['a14',1,'m','とけい（なんじなんぷん）',2,clockQ(5)],
+['a15',1,'k','ひらがな',4,letterQ(H1+H2.replace(/[をん]/g,''))],['a16',1,'k','ちいさい「っ・ゃ・ゅ・ょ」と のばすおん',6,F.asmall],['a17',1,'k','「は・を・へ」',6,F.ahawo],['a18',1,'k','みじかい ぶんを よむ',7,readS],['a19',1,'k','カタカナ',9,lv=>lv>1&&R(0,1)?F.kataw(lv):F.kata(lv)],['a20',1,'k','ことばの なかま',10,groupWord],['a21',1,'k','はんたいの ことば',11,oppQ(0)],['a22',1,'k','かん字①（かず・しぜん）',10,kanjiQ('k11')],['a23',1,'k','かん字②（いきもの・いろ・学校）',12,kanjiQ('k12')],['a24',1,'k','かん字③（みぎ・ひだり・町など）',2,kanjiQ('k13')],
+['a25',1,'t','なかまわけ',4,groupPic],['a26',1,'t','きそくせい',5,lv=>R(0,1)?seqShape(SS(),1)(lv):seqNum(0)(lv)],['a27',1,'t','めいろ',4,mazeQ(1)],['a28',1,'t','じゅんばんの すいり',9,rankQ(0)],['a29',1,'t','だれの かな？',11,inferQ(0)],
+['b1',2,'m','たし算の ひっ算',5,F.baddh],['b2',2,'m','ひき算の ひっ算',6,F.bsubh],['b3',2,'m','時こくと 時間',5,F.btime],['b4',2,'m','長さ（cm・mm）',6,F.blen],['b5',2,'m','1000までの 数',7,F.bbig],['b6',2,'m','かさ（L・dL・mL）',7,F.kasa],['b7',2,'m','九九（2〜5のだん）',10,F.bmul],['b8',2,'m','三角形と 四角形',10,F.bshape],['b9',2,'m','九九（6〜9のだん）',11,F.bmul2],['b10',2,'m','文しょうだい',12,F.bword],['b11',2,'m','分数',2,F.bfrac],
+['b12',2,'k','漢字①（きせつ・時間）',6,kanjiQ('k21')],['b13',2,'k','漢字②（家ぞく・食べもの）',10,kanjiQ('k22')],['b14',2,'k','漢字③（方角・ようす）',1,kanjiQ('k23')],['b15',2,'k','はんたいの 言葉',9,oppQ(1)],['b16',2,'k','主語と 述語',9,subjQ],['b17',2,'k','お話を 読む',6,read2],
+['b18',2,'t','きまりを 見つける',4,seqNum(0)],['b19',2,'t','だれが 一番？',6,rankQ(0)],['b20',2,'t','重さくらべ',9,balQ],['b21',2,'t','めいろ',4,mazeQ(3)],
+['c1',3,'m','かけ算',4,F.cmul],['c2',3,'m','時刻と時間',5,F.ctime],['c3',3,'m','わり算',5,F.cdiv],['c4',3,'m','たし算とひき算の筆算',6,F.caddsub],['c5',3,'m','長さ（km・m）',6,F.clen],['c6',3,'m','ぼうグラフ',7,F.cgraph],['c7',3,'m','あまりのあるわり算',9,F.cdivr],['c8',3,'m','大きい数のしくみ',9,F.cbig],['c9',3,'m','かけ算の筆算（×1けた）',10,F.cmulh],['c10',3,'m','円と球',11,F.ccirc],['c11',3,'m','小数',11,F.cdec],['c12',3,'m','重さ（g・kg）',12,F.cwt],['c13',3,'m','かさ（2年の復習）',4,F.kasa],['c14',3,'m','文章題',9,F.cword],['c15',3,'m','分数',12,F.cfrac],['c16',3,'m','□を使った式',1,F.cbox],['c17',3,'m','三角形と角',1,F.ctri],['c18',3,'m','かけ算の筆算（×2けた）',2,F.cmulh2],
+['c19',3,'k','漢字①（物語・研究など）',6,kanjiQ('k31')],['c20',3,'k','漢字②（仕事・乗り物など）',9,kanjiQ('k32')],['c21',3,'k','漢字③（育てる・宿題など）',12,kanjiQ('k33')],['c22',3,'k','漢字④（昔・指・寒いなど）',2,kanjiQ('k34')],['c23',3,'k','言葉の意味',5,pair(VOC,a=>`「${a}」の 意味は？`,b=>`「${b}」という 意味の 言葉は？`)],['c24',3,'k','修飾語',6,modQ],['c25',3,'k','文章読解',5,readL(RD3)],['c26',3,'k','熟語',10,pair(JUKU,a=>`「${a}」を 表す 熟語は？`)],['c27',3,'k','ことわざ',11,pair(KOTO,a=>`「${a}」の 意味は？`,b=>`「${b}」を 表す ことわざは？`)],
+['c28',3,'t','規則性',4,seqNum(1)],['c29',3,'t','順番の推理',5,lv=>rankQ(1)(Math.min(3,lv+1))],['c30',3,'t','図形パズル',6,puzQ],['c31',3,'t','論理問題',7,inferQ(1)],['c32',3,'t','つり合いパズル',9,balQ],
+['d1',4,'m','大きな数（億・兆）',4,F.dbig],['d2',4,'m','わり算の筆算（÷1けた）',5,F.ddiv],['d3',4,'m','角の大きさ',6,F.dang],['d4',4,'m','わり算の筆算（÷2けた）',9,F.ddiv2],['d5',4,'m','がい数',10,F.dround],['d6',4,'m','計算のきまり',10,F.dcalc],['d7',4,'m','面積',11,F.darea],['d8',4,'m','小数のかけ算',12,F.ddec],['d9',4,'m','分数',1,F.dfrac],
+['d10',4,'k','漢字①',6,kanjiQ('k41')],['d11',4,'k','漢字②',10,kanjiQ('k42')],['d12',4,'k','漢字③',2,kanjiQ('k43')],['d13',4,'k','慣用句',10,pair(KANYO,a=>`「${a}」の 意味は？`,b=>`「${b}」を 表す 慣用句は？`)],['d14',4,'k','文章読解',5,readL(RD4)],
+['d15',4,'t','規則性',4,lv=>seqNum(1)(Math.min(3,lv+1))],['d16',4,'t','図形パズル',5,rotQ],['d17',4,'t','論理問題',6,inferQ(1)],['d18',4,'t','つり合いパズル',7,balQ]
+].map(([id,g,s,n,mo,f])=>({id,g,s,n,mo,f}));
+const UM=Object.fromEntries(U.map(u=>[u.id,u]));
+const SUBN={'-1':{m:'かず',k:'もじ',t:'かんがえる'},0:{m:'かず',k:'もじ',t:'かんがえる'}},subName=(g,s)=>(SUBN[g]||{m:'算数',k:'国語',t:'思考力'})[s];
+const gname=g=>g<=-2?'年少以下':g===-1?'年中':g===0?'年長':g<=6?`小学${g}年生`:g<=9?`中学${g-6}年生`:'高校生以上';
+const BASE={c1:3,c2:1,c3:-1},KN={c1:'長男',c2:'次男',c3:'長女'};
+const fy=d=>+d.slice(0,4)-(+d.slice(5,7)<4?1:0),gradeOf=(k,day,adj)=>BASE[k]+fy(day)-2026+(adj||0),mi=m=>(m+8)%12,isStd=(u,day)=>mi(u.mo)<=mi(+day.slice(5,7));
+// ===== 画面と記録 =====
+const $=i=>document.getElementById(i),app=$('app'),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ls={get(k){try{return JSON.parse(localStorage.getItem('mk_'+k))}catch{return null}},set(k,v){try{localStorage.setItem('mk_'+k,JSON.stringify(v))}catch{}}};
+const raw=k=>{try{return localStorage.getItem(k)}catch{return null}},rawset=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const ID=/^[A-Za-z0-9_-]{20,200}$/,hh=location.hash.slice(1);if(ID.test(hh))rawset('tt_api',hh);
+const API=ID.test(hh)?hh:raw('tt_api');
+let who=raw('tt_kid'),S=null,A=null,pin='',view='',off=ls.get('off')||0,net=true,mute=!!ls.get('mute');
+const now=()=>Date.now()+off,today=()=>new Date(now()+9*36e5).toISOString().slice(0,10);
+const kn=(k,p)=>(p&&p.nick)||KN[k];
+async function call(o){const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);let j;
+ try{const r=await fetch('https://script.google.com/macros/s/'+API+'/exec',{method:'POST',credentials:'omit',signal:c.signal,body:JSON.stringify(o)});j=await r.json()}catch(e){throw{code:'net'}}finally{clearTimeout(t)}
+ if(!j.ok)throw{code:j.code};if(j.data.now){off=j.data.now-Date.now();ls.set('off',off)}return j.data}
+
+// ----- 未送信の記録。通信が切れても端末に残し、同じ番号で送り直す -----
+let Q=null,sending=false;
+const saveQ=()=>ls.set('q_'+who,Q),fresh=()=>({day:today(),items:[],sec:0});
+function loadKid(){S=ls.get('s_'+who);Q=ls.get('q_'+who)||{outs:[],cur:fresh()}}
+function cur(){if(Q.cur.day!==today())seal();return Q.cur}
+function seal(){if(Q.cur.items.length||Q.cur.sec>=1)Q.outs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,10),...Q.cur,sec:Math.round(Q.cur.sec)});Q.cur=fresh();saveQ()}
+function setS(d){if(d.kid!==who)return;const o=S;S=d;ls.set('s_'+who,d);net=true;
+ if(o&&o.day===d.day&&view==='quiz'&&ctx&&!ctx.x){const n=(d.h[d.day]||[])[4]||0;if(n>ctx.sets){ctx.sets=n;win=true}}}
+async function flush(){if(sending||!Q||!KIDS_.includes(who))return;const k=who;if(!Q.outs.length)seal();if(!Q.outs.length)return;sending=true;const b=Q.outs[0];
+ try{const d=await call({a:'batch',kid:k,b});if(who===k){Q.outs=Q.outs.filter(x=>x.id!==b.id);saveQ();setS(d);paint()}}
+ catch(e){if(e.code==='bad'&&who===k){Q.outs.shift();saveQ()}if(who===k&&e.code==='net'){net=false;paint()}sending=false;return}
+ sending=false;if(who===k&&(Q.outs.length||Q.cur.items.length))flush()}
+const KIDS_=['c1','c2','c3'];
+let syncing=false;
+async function sync(){if(document.hidden||syncing||!API)return;syncing=true;const k=who;
+ try{if(k==='p'){if(A&&pin&&!busyP&&view==='pa'&&ptab==='now'){const n=await call({a:'pAll',pin});if(!busyP&&pin)A=n;if(A&&view==='pa'&&ptab==='now')parent()}}
+ else if(KIDS_.includes(k)){if(Q.outs.length||Q.cur.items.length)await flush();else if(view!=='quiz'){const d=await call({a:'state',kid:k});if(who===k){setS(d);paint()}}}}
+ catch(e){if(who===k){net=false;paint()}}syncing=false}
+// 画面で使う今日の合計 = サーバーの記録 + 未送信分
+const pend=()=>[...Q.outs,Q.cur];
+function rec(){const r=[...((S&&S.h[today()])||[0,0,0,0,0,0,0,0,0])];while(r.length<9)r.push(0);for(const b of pend())if(b.day===today()){r[0]+=b.sec;for(const i of b.items)if(!i.x){r[1]++;r[2]+=i.ok}}return r}
+function learn(m,ok){m=m?[...m]:[0,0,1,0,'',0];m[0]++;m[1]+=ok;m[4]=(m[4]+ok).slice(-10);m[3]=ok?(m[3]>0?m[3]+1:1):(m[3]<0?m[3]-1:-1);if(m[3]>=3&&m[2]<3){m[2]++;m[3]=0}if(m[3]<=-2&&m[2]>1){m[2]--;m[3]=0}const n=m[4].length,c=m[4].split('1').length-1;if(n>=5&&c/n<.6)m[5]=1;else if(m[5]&&n>=8&&c/n>=.8)m[5]=0;return m}
+const mas=k=>{let m=S.m[k];for(const b of pend())for(const i of b.items)if((i.x?'x':'')+i.u===k)m=learn(m,i.ok);return m};
+const acc=m=>m&&m[4].length?(m[4].split('1').length-1)/m[4].length:0;
+const G=()=>gradeOf(who,today(),S.p.adj),J=(kana,kanji)=>G()>=3?kanji:kana;
+const usable=(u,p)=>p.sub.includes(u.s)&&(u.id!=='n9'||p.nk);
+function pool(){const g=G(),p=S.p,on=u=>usable(u,p)&&(S.s[u.id]===2||(S.s[u.id]===1&&p.al));return{cur:U.filter(u=>u.g===g&&on(u)),old:U.filter(u=>u.g<g&&S.s[u.id]===2&&usable(u,p))}}
+// 先取り：得意な教科だけ、まだ習っていない単元を別枠で
+function ahead(){const g=G(),st=['m','k','t'].filter(s=>U.some(u=>u.s===s&&u.g===g&&(m=>m&&m[0]>=10&&acc(m)>=.8)(mas(u.id))));return U.filter(u=>st.includes(u.s)&&usable(u,S.p)&&((u.g===g&&S.s[u.id]!==2)||(u.g===g+1&&isStd(u,'2000-06-01')))&&!(u.g===g&&S.s[u.id]===1&&S.p.al))}
+
+// ----- 音・読み上げ -----
+let ac;function tone(ok){if(mute)return;try{ac=ac||new AudioContext();(ok?[660,880]:[300]).forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+i*.11;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.start(t);o.stop(t+.22)})}catch{}}
+function speak(t){if(mute||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=.9;speechSynthesis.speak(u)}catch{}}
+const plain=q=>q.say||(/class="kj"/.test(q.q)?'この かんじの よみかたは？':(q.txt?q.txt+'。':'')+q.q.replace(/<[^>]+>/g,' ').replace(/○/g,'まる').replace(/□/g,'しかく').replace(/－/g,'ひく').replace(/＋/g,'たす').replace(/×/g,'かける').replace(/÷/g,'わる').replace(/＝/g,'は'));
+
+// ----- 学習 -----
+let ctx=null,win=false,tent=0,idle=false,lastI=0,lastT=0,qsec=0;
+function startQuiz(x){ctx={x,n:0,retry:[],last:'',keys:[],sets:rec()[4],by:{m:0,k:0,t:0}};win=false;view='quiz';tent=0;idle=false;lastI=lastT=Date.now();nextQ()}
+function choose(){let c;const x=ctx.x;if(x)c=ahead().map(u=>[u,1]);else{const p=pool();c=[...p.cur.map(u=>{const m=mas(u.id);return[u,!m?3:m[5]?5:acc(m)>=.8&&m[2]===3?1:2]}),...p.old.map(u=>[u,p.cur.length>5?.25:1])]}
+ if(!c.length)return null;const ss=[...new Set(c.map(a=>a[0].s))].sort((a,b)=>ctx.by[a]-ctx.by[b]||Math.random()-.5);const s=Math.random()<.75?ss[0]:pick(ss);let d=c.filter(a=>a[0].s===s);if(d.length>1)d=d.filter(a=>a[0].id!==ctx.last);
+ let r=Math.random()*d.reduce((a,b)=>a+b[1],0);for(const a of d)if((r-=a[1])<=0)return a[0];return d[0][0]}
+function nextQ(){if(win)return celebrate();ctx.n++;ctx.done=false;qsec=0;const i=ctx.retry.findIndex(r=>r.at<=ctx.n);
+ if(i>=0){const r=ctx.retry.splice(i,1)[0];ctx.u=r.u;ctx.q=r.q;if(r.q.t==='ch'){const o=shuf(r.q.opts);ctx.q={...r.q,opts:o,a:o.indexOf(r.q.c)}}ctx.re=1}
+ else{const u=choose();if(!u){home();return}ctx.u=u;ctx.re=0;EXC=S.p.ex||'';const m=mas((ctx.x?'x':'')+u.id),lv=m?m[2]:1;for(let k=0;k<8;k++){ctx.q=u.f(lv,S.p);const key=ctx.q.key||ctx.q.q+(ctx.q.v||'')+(ctx.q.txt||'');if(!ctx.keys.includes(u.id+key)){ctx.keys.push(u.id+key);ctx.keys=ctx.keys.slice(-40);break}}}
+ ctx.last=ctx.u.id;ctx.by[ctx.u.s]++;ctx.in=(ctx.q.a&&ctx.q.t==='num')?ctx.q.a.map(()=>''):[];ctx.f=0;ctx.t0=Date.now();drawQ();if(G()<=0)speak(plain(ctx.q))}
+function commit(){if(idle)return;const cap=ctx.q.slow?180:120,s=Math.min(tent,Math.max(0,cap-qsec));qsec+=s;if(!ctx.x&&s){cur().sec+=s;saveQ()}tent=0;lastI=Date.now()}
+function answer(ok){if(ctx.done)return;ctx.done=true;const quick=!ok&&Date.now()-ctx.t0<1500;if(quick)tent=0;commit();cur().items.push({u:ctx.u.id,ok:ok?1:0,x:ctx.x?1:0});saveQ();tone(ok);
+ if(!ok&&ctx.q.t!=='maze')ctx.retry.push({at:ctx.n+4,u:ctx.u,q:ctx.q});flush();const f=$('fb');f.hidden=false;f.className='fb'+(ok?' g':'');const g=G();
+ const a=ctx.q.t==='ch'?ctx.q.c:ctx.q.t==='num'?ctx.q.lab.map((l,i)=>l+(ctx.q.a[i]??'')).join(''):'';
+ f.innerHTML=(ok?`<b>${pick(g>=3?['正解！','その調子！','よくできました！']:['せいかい！','すごい！','やったね！'])}</b>${ctx.re?`<p>${J('まえに まちがえた もんだいが できたね！','さっきの問題を克服！')}</p>`:''}`:`<b>${g>=3?'おしい！':'おしい！'}</b><p>${a?`${J('こたえは','答えは')}「${a}」 `:''}</p><p>${ctx.q.e||''}</p>`)+(ok?'':`<button class="go big" id="nx">${J('つぎへ','次へ')}</button>`);
+ if(ok)setTimeout(()=>{if(view==='quiz'&&ctx.done)nextQ()},900);else{$('nx').onclick=()=>{commit();nextQ()};$('nx').scrollIntoView({block:'nearest'});if(g<=0)speak('おしい！'+(ctx.q.e||'').replace(/<[^>]+>/g,''))}bar_()}
+function bar_(){if(view!=='quiz'||!$('qb'))return;const r=rec(),R_=S.p.rule,s=Math.min(R_.goal*60,Math.max(0,r[0]-r[7]+(ctx.done?0:Math.min(tent,180-qsec)))),k=Math.max(0,r[2]-r[8]);
+ $('qb').innerHTML=ctx.x?`<b>${J('さきどり チャレンジ','先取りチャレンジ')}</b>`:`<div class="lv"><i style="width:${s/(R_.goal*60)*100}%"></i></div><small>${Math.floor(s/60)}分${String(Math.floor(s%60)).padStart(2,'0')}秒 ／ ${R_.goal}分　${J('せいかい','正解')} ${Math.min(k,R_.ok)}／${R_.ok}${s>=R_.goal*60&&k>=R_.ok?'　'+J('きろくを かくにん中…','記録を確認中…'):''}</small>`}
+function drawQ(){const q=ctx.q,b=q.big?' b':'';let h=`<div class="qbar"><button id="end">${J('おわる','終わる')}</button><div id="qb"></div><button id="sp" aria-label="読み上げ">🔊</button></div><section class="card"><small>${esc(ctx.u.n)}${ctx.re?'　'+J('もういちど','もう一度'):''}</small>`;
+ if(q.txt)h+=`<div class="txt">${q.txt}</div>`;h+=`<div class="q">${q.q}</div>`;if(q.v)h+=`<div class="vis">${q.v}</div>`;
+ if(q.t==='ch')h+=`<div class="opts${b}${q.opts.length===3||q.opts.length>4?' n3':''}">${q.opts.map((o,i)=>`<button data-i="${i}">${o}</button>`).join('')}</div>`;
+ if(q.t==='num')h+=`<div class="ans" id="ans"></div><div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}">${n}</button>`).join('')}${q.dot?'<button data-n=".">.</button>':'<button data-n="x">けす</button>'}<button data-n="0">0</button><button class="go" id="ent">${J('こたえる','答える')}</button>${q.dot?'<button data-n="x">消す</button>':''}</div>`;
+ if(q.t==='diff')h+=`<div class="df"><div style="grid-template-columns:repeat(${q.cols},1fr)">${q.l.map(e=>`<span>${e}</span>`).join('')}</div><div style="grid-template-columns:repeat(${q.cols},1fr)">${q.r.map((e,i)=>`<button data-i="${i}">${e}</button>`).join('')}</div></div>`;
+ if(q.t==='maze')h+=mazeSvg(q);h+='<div id="fb" class="fb" role="status" hidden></div></section>';app.innerHTML=h;scrollTo(0,0);bar_();
+ $('end').onclick=()=>{commit();flush();home()};$('sp').onclick=()=>speak(plain(q));
+ app.querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>{if(ctx.done||idle)return;const i=+e.dataset.i,ok=i===q.a;app.querySelectorAll('[data-i]').forEach(x=>{if(+x.dataset.i===q.a)x.classList.add('good')});if(!ok)e.classList.add('bad');answer(ok)});
+ if(q.t==='num'){dAns();app.querySelectorAll('[data-n]').forEach(e=>e.onclick=()=>{if(ctx.done||idle)return;const n=e.dataset.n;let v=ctx.in[ctx.f];if(n==='x')v=v.slice(0,-1);else if(v.length<7&&!(n==='.'&&(v.includes('.')||!v)))v=v==='0'&&n!=='.'?n:v+n;ctx.in[ctx.f]=v;dAns()});
+  $('ent').onclick=()=>{if(ctx.done||idle)return;const e=ctx.in.findIndex(v=>v==='');if(e>=0){ctx.f=e;dAns();return}answer(ctx.in.every((v,i)=>Number(v)===Number(q.a[i])))}}
+ if(q.t==='maze')mazeRun(q)}
+function dAns(){const q=ctx.q;$('ans').innerHTML=q.lab.map((l,i)=>`<span>${l}</span>${i<q.a.length?`<b data-f="${i}" class="${ctx.f===i?'on':''}">${ctx.in[i]||'&nbsp;'}</b>`:''}`).join('');$('ans').querySelectorAll('b').forEach(b=>b.onclick=()=>{ctx.f=+b.dataset.f;dAns()})}
+function mazeSvg(q){const n=q.n;let w='';for(let i=0;i<n*n;i++){const x=i%n*10,y=Math.floor(i/n)*10;if(i%n<n-1&&!q.open[i].includes(i+1))w+=`M${x+10} ${y}v10`;if(i<n*n-n&&!q.open[i].includes(i+n))w+=`M${x} ${y+10}h10`}
+ return`<svg id="mz" class="maze" viewBox="-1 -1 ${n*10+2} ${n*10+2}"><rect width="${n*10}" height="${n*10}" fill="#fff"/><polyline id="mp" fill="none" stroke="#ff7a33" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/><path d="${w}M0 0H${n*10}V${n*10}H0Z" fill="none" stroke="#10243a" stroke-width="1" stroke-linecap="round"/><text x="5" y="7.6" font-size="7" text-anchor="middle">🐶</text><text x="${n*10-5}" y="${n*10-2.4}" font-size="7" text-anchor="middle">🦴</text></svg>`}
+function mazeRun(q){const s=$('mz'),n=q.n;let p=[0];const dr=()=>$('mp').setAttribute('points',p.map(c=>`${c%n*10+5},${Math.floor(c/n)*10+5}`).join(' '));dr();const mv=e=>{if(ctx.done||idle||(e.type==='pointermove'&&!e.buttons))return;const r=s.getBoundingClientRect(),k=(n*10+2)/r.width,x=Math.floor(((e.clientX-r.left)*k-1)/10),y=Math.floor(((e.clientY-r.top)*k-1)/10);if(x<0||y<0||x>=n||y>=n)return;const c=y*n+x,l=p[p.length-1],i=p.indexOf(c);if(c===l)return;if(i>=0)p=p.slice(0,i+1);else if(q.open[l].includes(c))p.push(c);dr();if(c===n*n-1&&p[p.length-1]===c)answer(true)};s.onpointerdown=mv;s.onpointermove=mv}
+function pauseOv(){idle=true;tent=0;const d=document.createElement('div');d.className='ov';d.id='idle';d.innerHTML=`<div><h1>${J('ちょっと おやすみ中','ひと休み中')}</h1><p>${J('とけいは とまっているよ。','学習時間は止まっています。')}</p><button class="go big">${J('つづける','続ける')}</button></div>`;d.querySelector('button').onclick=()=>{d.remove();idle=false;tent=0;lastI=lastT=Date.now();if(ctx.t0)ctx.t0=Date.now()};document.body.append(d)}
+// 1秒ごとの計測。画面が見えていて、最近操作したときだけ進む
+setInterval(()=>{const t=Date.now(),d=(t-lastT)/1000;lastT=t;if(view==='quiz'&&!idle&&!document.hidden&&!$('win')){if(d>0&&d<3)tent+=d;if(t-lastI>(ctx.q.slow?120:60)*1000)pauseOv();else bar_()}if(view==='home'&&$('left'))leftNow()},1000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(view==='quiz'){tent=0;lastT=Date.now();if(!idle&&!$('win'))pauseOv()}if(Q)saveQ()}else sync()});
+function celebrate(){win=false;const d=document.createElement('div');d.className='ov';d.id='win';const g=S.p.rule;d.innerHTML=`<div><div class="emo">🎉</div><h1>${J(`${g.goal}ぷん たっせい！`,`${g.goal}分 達成！`)}</h1><p style="font-size:1.15em">${J(`Roblox ${g.grant}ぷんを ゲット！<br>おうちの ひとに みせてね。`,`Roblox ${g.grant}分を獲得！<br>おうちの人に承認してもらおう。`)}</p><div class="row" style="justify-content:center"><button class="go" id="w1">${J('おわる','終わる')}</button><button id="w2">${J('もっと べんきょうする','もっと学習する')}</button></div></div>`;document.body.append(d);tone(true);if(G()<=1)speak('やったね！たっせいだよ');$('w1').onclick=()=>{d.remove();home()};$('w2').onclick=()=>{d.remove();lastI=lastT=Date.now();tent=0;if(ctx.done)nextQ()}}
+
+// ----- 子どものホーム -----
+const lvl=p=>Math.floor(Math.sqrt(p/60))+1,need=l=>60*(l-1)**2;
+const BD=[['🌱','はじめて','はじめての達成',p=>p.miss>=1],['🔥','3日つづけて','3日連続',p=>p.best>=3],['⭐','7日つづけて','7日連続',p=>p.best>=7],['🏆','30日つづけて','30日連続',p=>p.best>=30],['👑','100日つづけて','100日連続',p=>p.best>=100],['💯','100もん せいかい','100問正解',p=>p.ok>=100],['🚀','500もん せいかい','500問正解',p=>p.ok>=500],['🌍','2000もん せいかい','2000問正解',p=>p.ok>=2000],['💪','にがてを こくふく','苦手を克服',p=>p.over>=1],['🦸','にがて 5つ こくふく','苦手を5つ克服',p=>p.over>=5],['🎖️','50かい たっせい','50回達成',p=>p.miss>=50]];
+const mascot=(l,c)=>svg(100,100,`<path d="M14 72C10 30 34 14 52 16 78 18 92 44 86 74 82 92 20 92 14 72Z" fill="${c}" stroke="#10243a" stroke-width="3"/><ellipse cx="52" cy="76" rx="22" ry="12" fill="#fff" opacity=".55"/><circle cx="38" cy="50" r="5.5" fill="#10243a"/><circle cx="64" cy="50" r="5.5" fill="#10243a"/><path d="M42 62q9 9 18 0" fill="none" stroke="#10243a" stroke-width="3" stroke-linecap="round"/>${l>=3?'<path d="M50 17c-2-12 6-15 12-13-1 9-6 12-12 13Z" fill="#2f9e44" stroke="#10243a" stroke-width="2"/>':''}${l>=8?'<path d="M22 84q30 14 60 0l-3-9q-27 11-54 0Z" fill="#e5383b" stroke="#10243a" stroke-width="2"/>':''}${l>=15?'<path d="M34 20l4-15 11 9 7-12 7 12 11-7-2 15Z" fill="#ffd21f" stroke="#10243a" stroke-width="2"/>':''}`,'mas');
+const dback=n=>Array.from({length:n},(_,i)=>new Date(Date.parse(today()+'T00:00:00Z')-(n-1-i)*864e5).toISOString().slice(0,10));
+const chart=(h,n,f,un)=>{const ds=dback(n),v=ds.map(d=>h[d]?f(h[d]):0),m=Math.max(1,...v);return`<div class="bars">${v.map(x=>`<div>${x?Math.round(x):''}<i style="height:${x/m*100}%"></i></div>`).join('')}</div><div class="days">${ds.map((d,i)=>`<span>${(n-1-i)%2?'':+d.slice(8)}</span>`).join('')}</div><small>${un}</small>`};
+const left=()=>{const g=S.g;if(!g||g.day!==today())return 0;return Math.max(0,Math.round(g.total-g.used-(g.run?(now()-g.run)/1000:0)))},ms=s=>`${Math.floor(s/60)}分${String(s%60).padStart(2,'0')}秒`;
+function leftNow(){const l=left();$('left').textContent=ms(l);if(!l&&S.g&&S.g.run){S.g.run=0;S.g.used=S.g.total;sync();home()}}
+function rob(){const g=S.g&&S.g.day===today()?S.g:null,u=S.p.rule;if(!g||(!g.total&&!g.wait))return`<p>${J(`${u.goal}ぷん べんきょうすると、${u.grant}ぷん もらえるよ。`,`${u.goal}分学習すると、${u.grant}分もらえます。`)}</p>`;const l=left();let h='';
+ if(g.wait)h+=`<p class="al">${J(`おうちの ひとの OKまち：${g.wait}セット`,`保護者の承認待ち：${g.wait}セット`)}</p>`;
+ if(g.total)h+=`<p>${J('のこり','残り')} <span class="num" id="left">${ms(l)}</span></p>`;
+ if(l&&g.run)h+=`<button class="go big" data-p="pause">${J('とちゅうで とめる','中断する')}</button>`;else if(l)h+=`<button class="go big" data-p="start">${g.used?J('つづきから はじめる','続きから始める'):J('ゲームを はじめる','ゲームを始める')}</button>`;else if(g.total&&!g.wait)h+=`<p><b>${J('きょうの じかんは おわり！','使い切りました。')}</b></p>`;
+ return h+`<p class="s">${J('のこりは きょうだけ つかえるよ。','残り時間は今日だけ使えます。')}</p>`}
+function home(){view='home';ctx=null;speechSynthesis?.cancel?.();document.querySelectorAll('.ov').forEach(e=>e.remove());idle=false;if(!S){app.innerHTML=netMsg()+'<section class="card"><h2>記録を読みこんでいます…</h2><p>つながらないときは、通信を確認してください。</p></section>';return}
+ const g=G(),p=S.p,r=rec(),R_=p.rule,s=Math.min(R_.goal*60,Math.max(0,r[0]-r[7])),k=Math.min(R_.ok,Math.max(0,r[2]-r[8])),po=pool(),any=po.cur.length+po.old.length,l=lvl(p.pts),C=2*Math.PI*84,ah=any?ahead():[];
+ const theme=g<=0?'pre':g<=2?'low':'up';document.body.dataset.t=theme;const col={pre:'#ff9f8a',low:'#7ccf8a',up:'#ffb02e'}[theme],wk=U.filter(u=>S.m[u.id]&&S.m[u.id][5]);
+ app.innerHTML=netMsg()+`<div class="top"><div class="row">${mascot(l,col)}<div><h1>${esc(kn(who,p))}</h1><small>${g<=0?gname(g).replace('年中','ねんちゅう').replace('年長','ねんちょう'):gname(g)}　レベル${l}</small></div></div><div class="row"><button id="mu">${mute?'🔇':'🔊'}</button><button id="pb">${J('おうちの ひと','保護者')}</button></div></div>
+ <section class="card hero"><svg class="ring" viewBox="0 0 200 200"><circle cx="100" cy="100" r="84" fill="none" stroke="var(--soft)" stroke-width="20"/><circle ${s<3?'visibility="hidden"':''} cx="100" cy="100" r="84" fill="none" stroke="var(--acc)" stroke-width="20" stroke-linecap="round" stroke-dasharray="${C*s/(R_.goal*60)} ${C}" transform="rotate(-90 100 100)"/><text x="100" y="98" text-anchor="middle" font-size="40" font-weight="bold" fill="var(--ink)">${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}</text><text x="100" y="124" text-anchor="middle" font-size="16" fill="var(--ink)">／ ${R_.goal}${g>=3?'分':'ぷん'}</text><text x="100" y="146" text-anchor="middle" font-size="14" fill="var(--ink)">${J('せいかい','正解')} ${k}／${R_.ok}</text></svg>
+ <div><h2>${r[4]?J(`きょうは ${r[4]}かい たっせい！`,`今日は${r[4]}回達成！`):J('きょうの ミッション','今日の学習ミッション')}</h2><p>${J(`${R_.goal}ぷん べんきょうして、${R_.ok}もん せいかいしよう。`,`${R_.goal}分学習して、${R_.ok}問以上正解しよう。`)}</p>${any?`<button class="go big" id="go">${s?J('つづきを する','続きをする'):J('はじめる','学習を始める')}</button>`:`<p class="al">${J('おうちの ひとに 「しんど」を きめてもらってね。','保護者画面の「進度」で、習った単元を確定すると始められます。')}</p>`}</div></section>
+ <div class="grid" style="margin-top:14px"><section class="card"><h2>Roblox</h2><div id="rob">${rob()}</div></section>
+ <section class="card"><h2>${J('レベル','レベルとポイント')}</h2><p>${p.pts}ポイント　${J('つぎの レベルまで あと','次のレベルまで')}${need(l+1)-p.pts}</p><div class="lv"><i style="width:${(p.pts-need(l))/(need(l+1)-need(l))*100}%"></i></div><p style="margin-top:12px">${J('れんぞく','連続')} <b>${p.last>=dback(2)[0]?p.streak:0}</b>${J('にち','日')}　${J('こくふくした にがて','克服した苦手')} <b>${p.over}</b></p>${wk.length?`<p class="s">${J('とっくん中：','練習中：')}${wk.map(u=>u.n).join('、')}</p>`:''}
+ ${any?`<button id="ah" ${ah.length?'':'disabled'}>${J('さきどり チャレンジ','先取りチャレンジ')}</button>${ah.length?'':`<p class="s">${J('とくいな たんげんが できると あくよ。','得意な単元（10問以上・正解率80%）ができると開きます。')}</p>`}`:''}</section>
+ <section class="card"><h2>${J('せいかいの かず','正解数（14日間）')}</h2>${chart({...S.h,[today()]:r},14,x=>x[2],J('さいきんの 14にち','日ごとの正解数'))}</section>
+ <section class="card"><h2>バッジ</h2><div class="bd">${BD.map(b=>`<div class="${b[3](p)?'':'no'}"><b>${b[0]}</b>${J(b[1],b[2])}</div>`).join('')}</div></section></div>
+ <p style="margin-top:14px"><button id="sw">${J('つかう ひとを かえる','使う人を変える')}</button></p>`;
+ if($('go'))$('go').onclick=()=>startQuiz(0);if($('ah'))$('ah').onclick=()=>startQuiz(1);$('mu').onclick=()=>{mute=!mute;ls.set('mute',mute);home()};$('pb').onclick=()=>askPin(()=>{ptab='now';parent()});$('sw').onclick=()=>S.hasPin?askPin(()=>{pin='';A=null;picker()}):picker();
+ app.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{setS(await call({a:b.dataset.p,kid:who}))}catch{net=false}if(view==='home')home()})}
+const netMsg=()=>net?'':'<div class="net" role="status">いま つうしんが できません。きろくは この タブレットに のこして、つながったら おくります。</div>';
+function paint(){if(view==='home')home();else if(view==='quiz'){bar_();if(win&&!$('win')&&!idle)celebrate()}}
+function picker(){view='pick';document.body.dataset.t='low';app.innerHTML=`<div class="top"><h1>この画面を使うのはだれ？</h1></div><div class="grid">${['c1','c2','c3','p'].map(k=>`<button class="go" style="min-height:150px;font-size:1.6em" data-w="${k}">${KN[k]||'保護者'}</button>`).join('')}</div><p style="margin-top:14px">一度選ぶと、次からは自動で開きます。</p>`;
+ app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{who=b.dataset.w;rawset('tt_kid',who);boot()})}
+
+// ----- 保護者 -----
+let ptab='now',pk='c1',pg=null,draft=null,pm=null,busyP=false,note='';
+const ERR={pin:'暗証番号がちがいます。',locked:'5回まちがえたため、5分間ロックしています。',net:'通信できません。もう一度お試しください。',nopin:'暗証番号がまだ決まっていません。'},em=e=>ERR[e.code]||'保存できませんでした。もう一度お試しください。';
+async function askPin(done){const d=document.createElement('div');d.className='ov';let has=S?S.hasPin:null;d.innerHTML='<div><p>確認しています…</p></div>';document.body.append(d);if(!has){try{has=(await call({a:'hello'})).hasPin}catch(e){d.firstChild.innerHTML=`<p>${em(e)}</p><button>もどる</button>`;d.querySelector('button').onclick=()=>who==='p'?(d.remove(),boot()):d.remove();return}}
+ d.firstChild.innerHTML=`<h2>${has?'保護者の暗証番号':'保護者の暗証番号を決める'}</h2><p>${has?'':'4〜8けたの数字。お子さまに知られない番号にしてください。'}</p><p><input id="pi" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="暗証番号"></p>${has?'':'<p><input id="pi2" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="もう一度" placeholder="もう一度"></p>'}<p id="pe" class="ngc" role="alert"></p><div class="row" style="justify-content:center"><button id="pc">もどる</button><button class="go" id="po">決定</button></div>`;
+ $('pi').focus();$('pc').onclick=()=>{d.remove();if(who==='p')picker()};const go=async()=>{const v=$('pi').value;if(!/^\d{4,8}$/.test(v)){$('pe').textContent='4〜8けたの数字を入れてください。';return}if(!has&&v!==$('pi2').value){$('pe').textContent='2回の番号がちがいます。';return}$('po').disabled=true;$('pe').textContent='';
+  try{if(!has){await call({a:'setPin',next:v});has=true}A=await call({a:'pAll',pin:v});pin=v;if(S)S.hasPin=true;d.remove();done()}catch(e){$('pe').textContent=em(e);$('po').disabled=false}};$('po').onclick=go;d.onkeydown=e=>{if(e.key==='Enter')go()}}
+async function pcall(o){if(busyP)return;busyP=true;note='保存しています…';parent();try{A=await call({...o,pin});note='保存しました。'}catch(e){note=em(e)}busyP=false;if(view==='pa')parent();const n=note;setTimeout(()=>{if(note===n&&!busyP){note='';if($('nt'))$('nt').textContent=''}},4000);return note==='保存しました。'}
+const sel=()=>`<div class="tabs">${KIDS_.map(k=>`<button data-k="${k}" aria-pressed="${pk===k}">${esc(kn(k,A.kids[k].p))}</button>`).join('')}</div>`;
+const hol=(p,d)=>p.hol===d||[0,6].includes(new Date(d+'T00:00:00Z').getUTCDay());
+function parent(){view='pa';document.body.dataset.t='pa';const y=scrollY,T=[['now','今日'],['prog','進度'],['hist','記録'],['set','設定']];
+ app.innerHTML=`<div class="top"><h1>保護者画面</h1><button id="out">${who==='p'?'ロックする':'子どもの画面へ'}</button></div><div class="tabs">${T.map(t=>`<button data-t="${t[0]}" aria-pressed="${ptab===t[0]}">${t[1]}</button>`).join('')}</div><p id="nt" role="status" style="min-height:1.6em;margin:0">${note}</p>${{now:pNow,prog:pProg,hist:pHist,set:pSet}[ptab]()}`;scrollTo(0,y);
+ $('out').onclick=()=>{pin='';A=null;draft=null;if(who==='p')boot();else{home();sync()}};
+ app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(draft&&draft.dirty&&!b.dataset.ok){draft=null}ptab=b.dataset.t;draft=null;parent();scrollTo(0,0)});
+ app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{pk=b.dataset.k;pg=null;draft=null;pm=null;parent()});
+ app.querySelectorAll('[data-a]').forEach(b=>{b.disabled=busyP;b.onclick=()=>{const[a,k,seen]=b.dataset.a.split('|');pcall({a,kid:k,seen})}});({prog:bProg,hist:bHist,set:bSet})[ptab]?.()}
+function pNow(){const d=A.day;return`<div class="grid">${KIDS_.map(k=>{const x=A.kids[k],p=x.p,r=x.h[d]||[0,0,0,0,0,0,0],g=gradeOf(k,d,p.adj),t=x.g||{wait:0,sets:0,total:0,left:0,run:0},gd=hol(p,d)?p.rule.we:p.rule.wd,seen=d+':'+t.sets+':'+t.wait,L=U.filter(u=>u.g===g),n=L.filter(u=>x.s[u.id]===2).length,wk=U.filter(u=>x.m[u.id]&&x.m[u.id][5]);
+ return`<section class="card"><h2>${esc(kn(k,p))} <small>${gname(g)}</small></h2>${p.cg.includes(g)?'':`<p class="al">${L.length?`${gname(g)}の進度がまだ確定していません。「進度」で確認してください。`:`${gname(g)}の問題はまだ入っていません。前の学年の復習を出しています。`}</p>`}
+ ${t.wait?`<p class="al"><b>Robloxの承認待ち：${t.wait}セット</b><br>今日${t.sets+1}セット目（目安は${gd}セット）${t.sets+1>gd?'<br><b class="ngc">目安を超えます。</b>':''}</p><div class="row" style="margin-bottom:10px"><button class="go" data-a="pApprove|${k}|${seen}">1セット承認</button><button data-a="pDeny|${k}|${seen}">今日は見送る</button></div>`:''}
+ ${p.blk&&!t.left&&!t.wait?`<p class="al"><b>ファミリーリンクでRobloxをブロックに戻してください。</b></p><button data-a="pBlocked|${k}">ブロックに戻した</button>`:''}
+ <p>Roblox 残り <span class="num">${Math.floor(t.left/60)}分</span> ${t.run?'（利用中）':''}<br><small>承認済み ${t.sets}セット・${Math.round(t.total/60)}分</small></p>${t.total&&t.left?`<p class="tag">ファミリーリンクの上限は ${Math.round(t.total/60)}分に</p>`:''}
+ <div class="st"><span>学習時間</span><b>${Math.floor(r[0]/60)}分${String(r[0]%60).padStart(2,'0')}秒</b></div><div class="st"><span>正解数・正解率</span><b>${r[2]}／${r[1]}問・${r[1]?Math.round(r[2]/r[1]*100):0}%</b></div><div class="st"><span>学習済み単元</span><b>${n}／${L.length}</b></div><div class="st"><span>苦手</span><span>${wk.map(u=>u.n).join('、')||'なし'}</span></div><div class="st"><button data-a="pAdd|${k}|${seen}">学習なしで1セット追加</button></div></section>`}).join('')}</div><p class="s" style="margin-top:12px">Robloxの制限そのものは、ファミリーリンクで操作してください。この画面は約15秒ごとに更新します。</p>`}
+function pProg(){const x=A.kids[pk],p=x.p,g0=gradeOf(pk,A.day,p.adj),gs=[...new Set(U.map(u=>u.g))];if(pg===null)pg=gs.includes(g0)?g0:Math.max(...gs.filter(g=>g<=g0));const L=U.filter(u=>u.g===pg),conf=p.cg.includes(pg),isC=pg===g0;
+ if(!draft){draft={s:{},dirty:false};for(const u of L)draft.s[u.id]=x.s[u.id]??(!conf&&isC&&isStd(u,A.day)?2:0)}
+ const lab=['未習','学習中','学習済み'];return sel()+`<section class="card"><div class="row"><label>学年 <select id="gs">${gs.map(g=>`<option value="${g}" ${g===pg?'selected':''}>${gname(g)}${g===g0?'（現在）':''}</option>`).join('')}</select></label></div>
+ ${!conf&&isC?`<p class="al" style="margin-top:12px"><b>まだ確定していません。</b>${+A.day.slice(5,7)}月までの標準的な単元を「学習済み」の候補にしました。学校や園で習ったものと合っているか確認し、下のボタンで確定してください。</p>`:''}<p class="s" style="margin-top:8px">通常の問題は「学習済み」だけから出ます。月は一般的な目安で、教科書や学校により異なります。</p>
+ ${['m','k','t'].map(s=>`<h3>${subName(pg,s)}</h3>`+L.filter(u=>u.s===s).map(u=>{const m=x.m[u.id];return`<div class="u"><div>${u.n}<br><small>${u.mo}月ごろ${m?`・${m[0]}問 正解率${Math.round(m[1]/m[0]*100)}%`:''}${conf&&isC&&!x.s[u.id]&&isStd(u,A.day)?' <span class="tag">そろそろ習ったかも</span>':''}</small></div><div class="seg" data-u="${u.id}">${[2,1,0].map(v=>`<button data-v="${v}" aria-pressed="${draft.s[u.id]===v}">${lab[v]}</button>`).join('')}</div></div>`}).join('')).join('')}
+ <div class="save"><button class="go" id="sv" ${busyP?'disabled':''}>${!conf&&isC?'この内容で確定する':'変更を保存する'}</button></div></section>`}
+function bProg(){$('gs').onchange=e=>{pg=+e.target.value;draft=null;parent()};app.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const d=b.parentNode;draft.s[d.dataset.u]=+b.dataset.v;draft.dirty=true;d.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});$('sv').onclick=async()=>{if(await pcall({a:'pStatus',kid:pk,s:draft.s,confirm:pg})){draft=null;parent()}}}
+function pHist(){const x=A.kids[pk],mo=pm&&pm.m||A.day.slice(0,7);let h={};if(pm&&pm.h)for(const d in pm.h)h[mo+'-'+d]=pm.h[d];else for(const d in x.h)if(d.startsWith(mo))h[d]=x.h[d];const ds=Object.keys(h).sort().reverse(),t=u=>new Date(u).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'});const L=U.filter(u=>x.m[u.id]).sort((a,b)=>acc(x.m[a.id])-acc(x.m[b.id]));
+ return sel()+`<div class="grid"><section class="card"><h2>学習時間（14日間）</h2>${chart(x.h,14,r=>r[0]/60,'1日の学習時間（分）')}</section><section class="card"><h2>正解率（14日間）</h2>${chart(x.h,14,r=>r[1]?r[2]/r[1]*100:0,'1日の正解率（%）')}</section></div>
+ <section class="card" style="margin-top:14px"><div class="row"><h2 style="margin:0">日ごとの記録</h2><input id="mo" type="month" value="${mo}" max="${A.day.slice(0,7)}" aria-label="月"></div>${ds.length?`<div class="sc"><table><tr><th>日</th><th>学習</th><th>正解</th><th>正解率</th><th>達成</th><th>獲得時刻</th><th>Roblox</th></tr>${ds.map(d=>{const r=h[d];return`<tr><td>${+d.slice(5,7)}/${+d.slice(8)}</td><td>${Math.floor(r[0]/60)}分</td><td>${r[2]}/${r[1]}</td><td>${r[1]?Math.round(r[2]/r[1]*100):0}%</td><td>${r[4]}回</td><td>${r[5]?t(r[5]):'−'}</td><td>${Math.round((r[6]||0)/60)}分</td></tr>`}).join('')}</table></div>`:'<p style="margin-top:12px">この月の記録はありません。</p>'}</section>
+ <section class="card" style="margin-top:14px"><h2>単元ごとの成績</h2>${L.length?`<p class="s">最近10問の正解率が低い順です。</p>`+L.map(u=>{const m=x.m[u.id];return`<div class="st"><span>${u.n} ${m[5]?'<span class="tag">苦手</span>':''}</span><b>${Math.round(acc(m)*100)}%<small>（全${m[0]}問・難しさ${m[2]}/3）</small></b></div>`}).join(''):'<p>まだ記録がありません。</p>'}</section>`}
+function bHist(){$('mo').onchange=async e=>{const m=e.target.value;if(!m)return;pm={m,h:null};const k=pk;try{const d=await call({a:'pHist',kid:k,month:m,pin});if(pk===k){pm={m,h:d.h};if(view==='pa'&&ptab==='hist')parent()}}catch(x){note=em(x);parent()}}}
+const RL=[['goal','1セットの学習時間','分',1],['ok','1セットに必要な正解数','問',1],['grant','1セットのRoblox時間','分',10],['wd','平日の目安','セット',1],['we','休日の目安','セット',1]];
+function pSet(){const p=A.kids[pk].p,g=gradeOf(pk,A.day,p.adj);if(!draft)draft={v:{nick:p.nick,nk:p.nk,ex:p.ex,sub:p.sub,al:p.al,adj:p.adj,rule:{...p.rule},hol:p.hol===A.day?1:0}};const v=draft.v;
+ return sel()+`<section class="card"><h2>学習とRoblox</h2>${RL.map(r=>`<div class="st"><span>${r[1]}</span><span><button data-s="${r[0]}|${-r[3]}" aria-label="へらす">−</button><span class="v">${v.rule[r[0]]}${r[2]}</span><button data-s="${r[0]}|${r[3]}" aria-label="ふやす">＋</button></span></div>`).join('')}<div class="st"><label><input type="checkbox" id="f-hol" ${v.hol?'checked':''} style="min-height:22px;width:22px"> 今日は休日あつかいにする（祝日・長い休み）</label></div><p class="s">目安は承認画面での表示だけです。超えても承認できます。</p>
+ <h2 style="margin-top:18px">出題</h2><div class="st"><span>教科</span><span>${['m','k','t'].map(s=>`<label style="margin-left:12px"><input type="checkbox" data-sub="${s}" ${v.sub.includes(s)?'checked':''} style="min-height:22px;width:22px"> ${subName(g,s)}</label>`).join('')}</span></div><div class="st"><label><input type="checkbox" id="f-al" ${v.al?'checked':''} style="min-height:22px;width:22px"> 「学習中」の単元も出題する</label></div>
+ <div class="st"><label for="f-ex">まだ習っていない漢字<br><small>入れた漢字は出題しません。例：旅研究</small></label><textarea id="f-ex" rows="2" style="flex:1 1 240px">${esc(v.ex)}</textarea></div>
+ <h2 style="margin-top:18px">プロフィール</h2><div class="st"><label for="f-nick">表示名（本名は避けてください）</label><input id="f-nick" maxlength="10" value="${esc(v.nick)}" placeholder="${KN[pk]}"></div><div class="st"><label for="f-nk">「なまえの もじ」に使う ひらがな<br><small>呼び名で構いません。年中の問題だけで使います。</small></label><input id="f-nk" maxlength="8" value="${esc(v.nk)}"></div>
+ <div class="st"><span>学年：<b>${gname(BASE[pk]+fy(A.day)-2026+v.adj)}</b><br><small>毎年4月1日に自動で上がります。違うときだけ直してください。</small></span><span><button data-g="-1">1つ下げる</button> <button data-g="1">1つ上げる</button></span></div>
+ <div class="save"><button class="go" id="ss" ${busyP?'disabled':''}>${esc(kn(pk,p))}の設定を保存する</button></div></section><section class="card" style="margin-top:14px"><h2>暗証番号</h2><div class="row"><input id="np" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="新しい番号（4〜8けた）" aria-label="新しい暗証番号"><button id="ns">変更する</button></div></section>`}
+function bSet(){const v=draft.v,keep=()=>{for(const f of['nick','nk','ex'])v[f]=$('f-'+f).value;v.hol=$('f-hol').checked?1:0;v.al=$('f-al').checked?1:0;v.sub=[...app.querySelectorAll('[data-sub]')].filter(c=>c.checked).map(c=>c.dataset.sub).join('')};
+ app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{keep();const[k,d]=b.dataset.s.split('|'),mx=k==='grant'?240:60;v.rule[k]=Math.max(k==='grant'?10:1,Math.min(mx,v.rule[k]+ +d));parent()});app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{keep();v.adj=Math.max(-9,Math.min(9,v.adj+ +b.dataset.g));parent()});
+ $('ss').onclick=async()=>{keep();if(!v.sub){note='教科を1つ以上選んでください。';parent();return}if(await pcall({a:'pSet',kid:pk,v})){draft=null;parent()}};
+ $('ns').onclick=async()=>{const n=$('np').value;if(!/^\d{4,8}$/.test(n)){$('nt').textContent='4〜8けたの数字を入れてください。';scrollTo(0,0);return}keep();try{await call({a:'setPin',pin,next:n});pin=n;note='暗証番号を変えました。'}catch(e){note=em(e)}parent();scrollTo(0,0)}}
+
+// ----- はじまり -----
+function setup(){view='setup';app.innerHTML=`<div class="top"><h1>まなびアプリ 保護者の設定</h1></div><section class="card"><p>Apps Scriptのデプロイで出た、末尾が /exec のURLを貼り付けてください。</p><p><input id="url" type="url" autocomplete="off" style="width:100%" aria-label="Apps ScriptのURL" placeholder="https://script.google.com/macros/s/…/exec"></p><button class="go" id="mk">家族用のリンクを作る</button><p id="ur" role="status" style="margin-top:12px"></p><div id="md" hidden><p id="lk" class="txt" style="overflow-wrap:anywhere;user-select:all"></p><button id="cp">リンクをコピー</button><p class="s">家族以外には教えないでください。</p></div></section>`;
+ $('mk').onclick=()=>{const m=$('url').value.trim().match(/^https:\/\/script\.google\.com\/macros\/s\/([A-Za-z0-9_-]{20,200})\/exec$/);$('ur').textContent=m?'このリンクを、それぞれのタブレットで開いてください。':'末尾が /exec のURLか確認してください。';$('md').hidden=!m;if(m)$('lk').textContent=location.href.split('#')[0]+'#'+m[1]};$('cp').onclick=async()=>{try{await navigator.clipboard.writeText($('lk').textContent);$('cp').textContent='コピーしました'}catch{$('cp').textContent='長押しでコピーしてください'}}}
+function boot(){if(!API)return setup();if(KIDS_.includes(who)){loadKid();home();sync()}else if(who==='p'){S=null;Q=null;view='pa0';document.body.dataset.t='pa';app.innerHTML='<div class="top"><h1>保護者画面</h1></div>';askPin(()=>{ptab='now';parent()})}else picker()}
+addEventListener('hashchange',()=>location.reload());setInterval(sync,15000);boot();
 }
 </script></body></html>
