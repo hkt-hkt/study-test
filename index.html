@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>タブレット共有テスト</title>
+<style>
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:#6fcbf5;color:#10243a;font:17px/1.6 "Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif}
+main{max-width:820px;margin:auto;padding:24px 18px 40px}h1{font-size:32px;line-height:1.2;margin:0 0 8px}h2{font-size:22px;margin:0 0 6px}p{margin:0 0 12px}
+section{background:#fff;border-radius:22px;padding:20px;margin-top:18px}
+button{font:inherit;font-weight:bold;color:#10243a;background:#ff7a33;border:0;border-radius:14px;min-height:56px;padding:10px 20px}
+button:disabled{opacity:.45}button:focus-visible,input:focus-visible{outline:4px solid #10243a;outline-offset:3px}.sub{background:#dff3fd}
+input{font:inherit;width:100%;min-height:52px;padding:8px 12px;border:3px solid #10243a;border-radius:12px;margin-bottom:12px}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}.row.two{grid-template-columns:repeat(2,1fr)}.row button{background:#dff3fd;min-height:84px;font-size:22px}.row button[aria-pressed=true]{background:#ff7a33}
+#who{font-size:44px;font-weight:bold;line-height:1.2;margin:0}
+.res{display:grid;grid-template-columns:5em 1fr;gap:6px 10px}.ok{color:#0b6b4f;font-weight:bold}#link{overflow-wrap:anywhere;background:#dff3fd;border-radius:12px;padding:12px;user-select:all}
+.small{font-size:15px;margin:12px 0 0}
+</style></head><body><main>
+<h1>タブレット共有テスト</h1><p id="conn" role="status"></p>
+
+<section id="setup" hidden><h2>保護者の設定</h2>
+<p>Apps Scriptのデプロイで出た、末尾が /exec のURLを貼り付けてください。</p>
+<input id="url" type="url" inputmode="url" autocomplete="off" aria-label="Apps ScriptのURL" placeholder="https://script.google.com/macros/s/…/exec">
+<button id="make">タブレット用のリンクを作る</button>
+<div id="made" hidden><p style="margin-top:16px">このリンクを、子どもたちのChromeで開いてください。家族以外には教えないでください。</p><p id="link"></p><button id="copy" class="sub">リンクをコピー</button></div></section>
+
+<section id="pick" hidden><h2>この画面を使うのはだれ？</h2><p>最初に1回だけ選びます。次からは自動で表示されます。</p>
+<div class="row" id="kids"></div><h2>どちらのタブレット？</h2><div class="row two" id="tabs"></div><button id="decide" disabled>これで決める</button></section>
+
+<div id="play" hidden>
+<section><p id="who"></p><p id="where"></p><button id="change" class="sub">選び直す</button></section>
+<section><h2>もう1台に合図を送る</h2><p>もう1台でも同じ子の画面を開き、両方で押してください。届くまで数秒かかります。</p><button id="send">合図を送る</button></section>
+<section><h2>60分が二重に付かないか試す</h2><p>2台で同時に押し、そのあともう一度押してください。</p><p id="grant" style="font-weight:bold"></p>
+<button id="claim">60分を受け取る</button> <button id="reset" class="sub">今日の記録を消す</button><p id="msg" role="status" class="small"></p></section>
+<section><h2>この画面の結果</h2><div class="res"><span id="r1"></span><span>ログインなしで記録につながる</span><span id="r2"></span><span>開き直しても、だれの画面か覚えている</span><span id="r3"></span><span>もう1台の合図が届く</span><span id="r4"></span><span>二重付与を防ぐ</span></div>
+<p class="small">動作確認用です。Robloxの制限は変わりません。</p></section></div>
+</main><script>
+{
+const $=i=>document.getElementById(i),KIDS={c1:'長男',c2:'次男',c3:'長女'};
+const load=k=>{try{return localStorage.getItem('tt_'+k)}catch{return null}},save=(k,v)=>{try{localStorage.setItem('tt_'+k,v)}catch{}};
+const ID=/^[A-Za-z0-9_-]{20,200}$/;
+const h=location.hash.slice(1);if(ID.test(h))save('api',h);
+const api=ID.test(h)?h:load('api');
+let kid=load('kid'),tab=load('tab'),st=null,live=false,dup=false,busy=false,polling=false,seq=0;
+const kept=!!(KIDS[kid]&&tab);let nk=kid,nt=tab,picking=!kept;
+const time=n=>new Date(n).toLocaleTimeString('ja-JP');
+async function call(action){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
+  try{
+    // Googleのログイン情報は送らない
+    const r=await fetch('https://script.google.com/macros/s/'+api+'/exec',{method:'POST',credentials:'omit',signal:c.signal,body:JSON.stringify({action,kid,tablet:tab})});
+    const j=await r.json();if(!j.ok)throw 0;return j.data;
+  }finally{clearTimeout(t)}
+}
+function draw(){
+  $('setup').hidden=!!api;$('pick').hidden=!api||!picking;$('play').hidden=!api||picking;
+  if(!api){$('conn').textContent='最初に、保護者の方が設定してください。';return}
+  for(const k in KIDS)$('k-'+k).setAttribute('aria-pressed',nk===k);
+  for(const t of['A','B'])$('t-'+t).setAttribute('aria-pressed',nt===t);
+  $('decide').disabled=!(KIDS[nk]&&nt);if(picking)return;
+  $('who').textContent=KIDS[kid]+'の画面';$('where').textContent='タブレット'+tab;
+  const g=st?.grants[kid],o=st?.signals[kid+'_'+(tab==='A'?'B':'A')];
+  $('grant').textContent=g?`60分を1回付与（タブレット${g.by}、${time(g.at)}）`:'まだ付与されていません';
+  for(const b of['send','claim','reset'])$(b).disabled=!live||busy;$('change').disabled=busy;
+  [live,kept,!!o,dup].forEach((v,i)=>{const e=$('r'+(i+1));e.textContent=v?'合格':'未確認';e.className=v?'ok':''});
+}
+function got(s){st=s;live=true;$('conn').textContent='記録につながりました。';draw()}
+async function act(a,ok){
+  busy=true;seq++;$('msg').textContent='処理しています…';draw();
+  try{const s=await call(a);busy=false;if(a==='claim'&&!s.added)dup=true;if(a==='reset')dup=false;$('msg').textContent=ok(s);got(s)}
+  catch{busy=false;$('msg').textContent='結果を確認できませんでした。もう一度押しても二重には付きません。';draw()}
+}
+async function poll(){
+  if(!api||polling||busy||document.hidden)return;polling=true;const n=seq;
+  try{const s=await call('state');if(n===seq)got(s)}
+  catch{if(n===seq){live=false;$('conn').textContent='記録につながりません。通信と、Apps ScriptのURLを確認してください。';draw()}}
+  polling=false;
+}
+$('kids').innerHTML=Object.entries(KIDS).map(([k,n])=>`<button id="k-${k}">${n}</button>`).join('');
+$('tabs').innerHTML=['A','B'].map(t=>`<button id="t-${t}">${t}</button>`).join('');
+for(const k in KIDS)$('k-'+k).onclick=()=>{nk=k;draw()};
+for(const t of['A','B'])$('t-'+t).onclick=()=>{nt=t;draw()};
+$('decide').onclick=()=>{kid=nk;tab=nt;save('kid',kid);save('tab',tab);picking=false;dup=false;draw()};
+$('change').onclick=()=>{picking=true;draw()};
+$('send').onclick=()=>act('signal',()=>'合図を送りました。');
+$('claim').onclick=()=>act('claim',s=>s.added?'60分を付与しました。もう一度押して試してください。':'今日の分は付与済みなので、追加しませんでした。');
+$('reset').onclick=()=>act('reset',()=>'今日の記録を消しました。');
+$('make').onclick=()=>{
+  const m=$('url').value.trim().match(/^https:\/\/script\.google\.com\/macros\/s\/([A-Za-z0-9_-]{20,200})\/exec$/);
+  $('conn').textContent=m?'リンクができました。':'URLを確認してください。末尾が /exec のURLが必要です。';
+  $('made').hidden=!m;if(m)$('link').textContent=location.href.split('#')[0]+'#'+m[1];
+};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('link').textContent);$('copy').textContent='コピーしました'}catch{$('copy').textContent='リンクを長押ししてコピーしてください'}};
+addEventListener('hashchange',()=>location.reload());
+if(api)$('conn').textContent='記録につないでいます…';
+draw();poll();setInterval(poll,5000);
+}
+</script></body></html>
